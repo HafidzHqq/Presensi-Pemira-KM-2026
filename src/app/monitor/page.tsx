@@ -2,17 +2,10 @@
 
 import { useEffect, useState, useRef } from "react";
 import {
-  Users,
-  CheckCircle2,
   Clock,
   Maximize2,
   Minimize2,
   Activity,
-  Calendar,
-  Sparkles,
-  TrendingUp,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 
 interface MonitorStats {
@@ -235,134 +228,61 @@ export default function MonitorPage() {
       </header>
 
       {/* MAIN MONITOR CONTENT */}
-      <main className="relative z-10 flex-1 max-w-[1700px] w-full mx-auto px-6 lg:px-12 py-6 flex flex-col justify-center gap-6">
-        {/* ROW 1: GIANT COUNTER & KEY METRICS */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* BIG HERO COUNTER (7 Cols) */}
-          <div
-            className={`lg:col-span-7 rounded-3xl bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-indigo-950/40 border p-8 lg:p-10 flex flex-col justify-between relative overflow-hidden backdrop-blur-xl shadow-2xl transition-all duration-700 ${
-              isNewPresence
-                ? "border-emerald-400 shadow-emerald-500/20 scale-[1.01]"
-                : "border-slate-800/80 hover:border-slate-700"
-            }`}
-          >
-            {/* Ambient Inner Lights */}
-            <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <main className="relative z-10 flex-1 max-w-5xl w-full mx-auto px-6 lg:px-12 py-8 flex flex-col justify-center items-center">
+        {/* BIG HERO COUNTER */}
+        <div
+          className={`w-full rounded-3xl bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-indigo-950/40 border p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden backdrop-blur-xl shadow-2xl transition-all duration-700 ${
+            isNewPresence
+              ? "border-emerald-400 shadow-emerald-500/20 scale-[1.01]"
+              : "border-slate-800/80 hover:border-slate-700"
+          }`}
+        >
+          {/* Ambient Inner Lights */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5 text-slate-300 font-semibold tracking-wider text-xs lg:text-sm uppercase">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                <span>Jumlah Kehadiran Mahasiswa</span>
-              </div>
-              <div className="text-xs font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-3 py-1 rounded-full flex items-center gap-1.5 font-bold">
-                <Activity className="w-3.5 h-3.5" />
-                <span>Terdata Otomatis</span>
-              </div>
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-3 text-slate-300 font-semibold tracking-wider text-sm lg:text-base uppercase">
+              <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
+              <span>Jumlah Kehadiran Mahasiswa</span>
             </div>
-
-            {/* THE BIG NUMBER */}
-            <div className="my-auto py-2">
-              <div className="flex items-baseline gap-4">
-                <span className="text-7xl sm:text-8xl lg:text-[10rem] font-black tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-b from-white via-slate-100 to-slate-400 drop-shadow-[0_10px_35px_rgba(255,255,255,0.15)] font-mono">
-                  {stats.totalHadir.toLocaleString("id-ID")}
-                </span>
-                <div className="flex flex-col">
-                  <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-emerald-400">
-                    Mahasiswa
-                  </span>
-                  <span className="text-xs sm:text-sm text-slate-400 font-medium">
-                    telah hadir di lokasi
-                  </span>
-                </div>
-              </div>
+            <div className="text-xs font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-3.5 py-1.5 rounded-full flex items-center gap-2 font-bold">
+              <Activity className="w-4 h-4" />
+              <span>Terdata Otomatis</span>
             </div>
+          </div>
 
-            {/* BIG PROGRESS BAR */}
-            <div className="mt-6 pt-6 border-t border-slate-800/80">
-              <div className="flex justify-between items-center text-sm mb-2.5">
-                <span className="text-slate-400 font-medium">
-                  Persentase Kehadiran Terhadap DPT
+          {/* THE BIG NUMBER */}
+          <div className="my-auto py-8 text-center flex flex-col items-center justify-center">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 lg:gap-6">
+              <span className="text-8xl sm:text-9xl lg:text-[12rem] font-black tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-b from-white via-slate-100 to-slate-400 drop-shadow-[0_15px_45px_rgba(255,255,255,0.2)] font-mono">
+                {stats.totalHadir.toLocaleString("id-ID")}
+              </span>
+              <div className="flex flex-col text-center sm:text-left">
+                <span className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-emerald-400">
+                  Mahasiswa
                 </span>
-                <span className="text-emerald-400 font-bold text-lg font-mono">
-                  {stats.persentase.toFixed(1)}%
+                <span className="text-sm sm:text-base text-slate-400 font-medium">
+                  telah hadir di lokasi
                 </span>
-              </div>
-              <div className="w-full h-5 bg-slate-800/80 rounded-full overflow-hidden p-1 border border-slate-700/60">
-                <div
-                  className="h-full bg-gradient-to-r from-indigo-500 via-teal-400 to-emerald-400 rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(52,211,153,0.5)]"
-                  style={{ width: `${Math.min(100, Math.max(0, stats.persentase))}%` }}
-                />
               </div>
             </div>
           </div>
 
-          {/* SUMMARY CARDS (5 Cols) */}
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-            {/* Total DPT Card */}
-            <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 p-6 flex items-center justify-between hover:border-slate-700 transition-colors">
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                  Total DPT Terdaftar
-                </p>
-                <p className="text-4xl font-black text-white font-mono">
-                  {stats.totalDpt.toLocaleString("id-ID")}
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Seluruh pemilih sah KM ITERA
-                </p>
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">
-                <Users className="w-7 h-7" />
-              </div>
+          {/* BIG PROGRESS BAR */}
+          <div className="mt-8 pt-8 border-t border-slate-800/80">
+            <div className="flex justify-between items-center text-sm lg:text-base mb-3">
+              <span className="text-slate-400 font-medium">
+                Persentase Kehadiran Terhadap DPT
+              </span>
+              <span className="text-emerald-400 font-bold text-xl font-mono">
+                {stats.persentase.toFixed(1)}%
+              </span>
             </div>
-
-            {/* Belum Hadir Card */}
-            <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 p-6 flex items-center justify-between hover:border-slate-700 transition-colors">
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                  Belum Hadir
-                </p>
-                <p className="text-4xl font-black text-amber-400 font-mono">
-                  {stats.belumHadir.toLocaleString("id-ID")}
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Menunggu kehadiran di bilik suara
-                </p>
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
-                <Clock className="w-7 h-7" />
-              </div>
-            </div>
-
-            {/* Partisipasi Angkatan Quick Glance */}
-            <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 p-6 sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <span>Kehadiran per Angkatan</span>
-                </p>
-                <span className="text-[11px] text-slate-400 font-medium">
-                  {stats.totalHadir} dari {stats.totalDpt}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {angkatan.map((item) => (
-                  <div
-                    key={item.year}
-                    className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-center"
-                  >
-                    <div className="text-[11px] font-bold text-slate-400">
-                      '{item.year.slice(2)}
-                    </div>
-                    <div className="text-xl font-black text-white font-mono my-0.5">
-                      {item.hadir}
-                    </div>
-                    <div className="text-[10px] text-emerald-400 font-bold">
-                      {item.persentase}%
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="w-full h-6 bg-slate-800/80 rounded-full overflow-hidden p-1 border border-slate-700/60">
+              <div
+                className="h-full bg-gradient-to-r from-indigo-500 via-teal-400 to-emerald-400 rounded-full transition-all duration-1000 ease-out shadow-[0_0_20px_rgba(52,211,153,0.5)]"
+                style={{ width: `${Math.min(100, Math.max(0, stats.persentase))}%` }}
+              />
             </div>
           </div>
         </div>
