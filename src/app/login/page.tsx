@@ -53,7 +53,7 @@ export default function LoginPage() {
             <GraduationCap className="w-9 h-9" />
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Presensi Mahasiswa</h1>
-          <p className="text-sm text-slate-400 mt-1">Sistem Pindai KTM Berbasis Kamera Laptop</p>
+          <p className="text-sm text-slate-400 mt-1">Sistem Presensi Mahasiswa ITERA</p>
         </div>
 
         {/* Card */}
@@ -61,7 +61,7 @@ export default function LoginPage() {
           <div className="mb-6">
             <h2 className="text-lg font-semibold text-white">Masuk sebagai Admin</h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Silakan login untuk mengelola sesi dan memindai KTM mahasiswa
+              Silakan login untuk mengelola sesi dan kehadiran mahasiswa
             </p>
           </div>
 
@@ -141,7 +141,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-xs text-slate-500 mt-6">
-          Aplikasi Presensi Scan KTM Mahasiswa &bull; MVP Sesuai PRD
+          Aplikasi Presensi Mahasiswa &bull; Panel Panitia
         </p>
       </div>
     </div>

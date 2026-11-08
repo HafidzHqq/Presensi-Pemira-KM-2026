@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Presensi Mahasiswa - Scan KTM",
-  description: "Aplikasi Presensi Mahasiswa Berbasis Pindai Kartu Tanda Mahasiswa (KTM)",
+  title: "Presensi Mahasiswa",
+  description: "Aplikasi Presensi Mahasiswa ITERA",
 };
 
 export default function RootLayout({

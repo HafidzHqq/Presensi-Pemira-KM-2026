@@ -354,7 +354,7 @@ export default function SessionScanPage({
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-slate-900">Presensi Cepat Peserta Debat</h2>
-                    <p className="text-xs text-slate-500">Ketik NIM atau tempel/pindai barcode KTM fisik</p>
+                    <p className="text-xs text-slate-500">Ketik NIM atau masukkan nomor mahasiswa</p>
                   </div>
                 </div>
                 <div className="px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full text-[11px] font-semibold border border-emerald-100 flex items-center gap-1.5">

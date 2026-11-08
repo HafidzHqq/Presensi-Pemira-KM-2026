@@ -259,7 +259,7 @@ export default function StudentsPage() {
                   Data Master Mahasiswa
                 </h1>
                 <p className="text-sm text-slate-500">
-                  Kelola basis data NIM dan Nama mahasiswa untuk keperluan scan KTM presensi
+                  Kelola basis data NIM dan Nama mahasiswa untuk keperluan presensi
                 </p>
               </div>
             </div>
@@ -298,11 +298,11 @@ export default function StudentsPage() {
             <button
               onClick={() => setIsPrintAllCardsOpen(true)}
               disabled={students.length === 0}
-              title="Tampilkan Kartu Barcode/QR untuk simulasi scan"
+              title="Tampilkan Kartu Barcode/QR untuk simulasi presensi"
               className="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-sm font-medium rounded-xl shadow-sm transition-colors"
             >
               <QrCode className="w-4 h-4 text-amber-600" />
-              <span>Simulasi Kartu KTM</span>
+              <span>Simulasi Kartu Mahasiswa</span>
             </button>
           </div>
         </div>
@@ -360,7 +360,7 @@ export default function StudentsPage() {
                   <th className="px-6 py-3.5">NIM Mahasiswa</th>
                   <th className="px-6 py-3.5">Nama Lengkap</th>
                   <th className="px-6 py-3.5">Terdaftar Sejak</th>
-                  <th className="px-6 py-3.5 text-center w-36">KTM / QR</th>
+                  <th className="px-6 py-3.5 text-center w-36">Kartu / QR</th>
                   <th className="px-6 py-3.5 text-right w-28">Aksi</th>
                 </tr>
               </thead>
@@ -460,7 +460,7 @@ export default function StudentsPage() {
                   required
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">NIM harus unik dan tercetak pada barcode/QR kartu KTM.</p>
+                <p className="text-[11px] text-slate-400 mt-1">NIM harus unik untuk setiap mahasiswa.</p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -663,7 +663,7 @@ export default function StudentsPage() {
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
             <div className="flex items-center justify-between mb-4">
               <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                Kartu Tanda Mahasiswa (KTM)
+                Kartu Mahasiswa
               </span>
               <button
                 onClick={() => setIsQrModalOpen(false)}
@@ -690,7 +690,7 @@ export default function StudentsPage() {
                 )}
               </div>
               <p className="text-[11px] text-slate-300 mt-2 font-mono">
-                KTM Peserta - Gunakan NIM atau barcode scanner saat presensi
+                Kartu Peserta - Gunakan NIM saat presensi
               </p>
             </div>
 
@@ -712,7 +712,7 @@ export default function StudentsPage() {
               <div>
                 <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                   <QrCode className="w-5 h-5 text-indigo-600" />
-                  <span>Simulasi Kartu KTM Peserta (Siap Presensi)</span>
+                  <span>Simulasi Kartu Peserta (Siap Presensi)</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Gunakan kartu di bawah ini untuk menguji input NIM atau barcode scanner di meja registrasi debat.

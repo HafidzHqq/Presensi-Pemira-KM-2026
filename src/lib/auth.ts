@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "presensi-mahasiswa-ktm-super-secure-jwt-key-2026"
+  process.env.JWT_SECRET || "presensi-mahasiswa-itera-super-secure-jwt-key-2026"
 );
 
 export const COOKIE_NAME = "presensi_admin_token";

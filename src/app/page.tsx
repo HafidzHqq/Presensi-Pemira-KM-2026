@@ -18,7 +18,6 @@ import {
   ChevronRight,
   FileSpreadsheet,
   Tv,
-  ScanLine,
   Volume2,
   VolumeX,
   Plus,
@@ -654,138 +653,94 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* SCANNER HERO SECTION: Fast Barcode/NIM Entry */}
-        <div className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-          <div className="relative z-10 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-indigo-200 text-xs font-semibold mb-4 border border-white/10">
-              <ScanLine className="w-3.5 h-3.5 text-indigo-300" />
-              <span>Pemindaian Cepat Panitia (USB Scanner & Manual)</span>
+        {/* Live Feedback Notification */}
+        {scanResult && (
+          <div
+            className={`p-4 rounded-2xl border transition-all animate-in fade-in slide-in-from-top-2 duration-300 flex items-start justify-between gap-3 shadow-xs ${
+              scanResult.status === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-950"
+                : scanResult.status === "already"
+                ? "bg-amber-50 border-amber-200 text-amber-950"
+                : scanResult.status === "not_found"
+                ? "bg-rose-50 border-rose-200 text-rose-950"
+                : "bg-red-50 border-red-200 text-red-950"
+            }`}
+          >
+            <div className="flex items-start gap-3 flex-1">
+              {scanResult.status === "success" && (
+                <div className="p-2 bg-emerald-600 rounded-xl text-white font-bold shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+              )}
+              {scanResult.status === "already" && (
+                <div className="p-2 bg-amber-600 rounded-xl text-white font-bold shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+              )}
+              {(scanResult.status === "not_found" || scanResult.status === "error") && (
+                <div className="p-2 bg-rose-600 rounded-xl text-white font-bold shrink-0">
+                  <X className="w-5 h-5" />
+                </div>
+              )}
+
+              <div className="flex-1">
+                <div className="font-bold text-sm">
+                  {scanResult.status === "success" && "Presensi Berhasil Dicatat"}
+                  {scanResult.status === "already" && "Peringatan: Sudah Presensi Sebelumnya!"}
+                  {scanResult.status === "not_found" && "NIM Tidak Terdaftar dalam DPT"}
+                  {scanResult.status === "error" && "Gagal Memproses Presensi"}
+                </div>
+                <div className="text-xs text-slate-600 mt-0.5">{scanResult.message}</div>
+
+                {scanResult.student && scanResult.student.name !== "Belum Terdaftar" && (
+                  <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold">
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                      👤 {scanResult.student.name}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 font-mono shadow-2xs">
+                      🆔 {scanResult.student.nim}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                      🎓 {getProdiFromNim(scanResult.student.nim)}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                      📅 Angkatan {getAngkatanFromNim(scanResult.student.nim)}
+                    </span>
+                  </div>
+                )}
+
+                {/* Inline Quick Register when Not Found */}
+                {scanResult.status === "not_found" && unregisteredNim && (
+                  <form onSubmit={handleQuickRegisterAndAttend} className="mt-3 pt-3 border-t border-rose-200 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-rose-800 font-medium">Daftarkan langsung:</span>
+                    <input
+                      type="text"
+                      value={unregisteredName}
+                      onChange={(e) => setUnregisteredName(e.target.value)}
+                      placeholder="Masukkan Nama Lengkap Mahasiswa"
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-semibold placeholder:text-slate-400 flex-1 min-w-[200px]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!unregisteredName.trim() || scanLoading}
+                      className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Daftar &amp; Catat Hadir</span>
+                    </button>
+                  </form>
+                )}
+              </div>
             </div>
 
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-2">
-              Scan Barcode KTM atau Ketik NIM
-            </h2>
-            <p className="text-indigo-200 text-xs sm:text-sm mb-6">
-              Arahkan scanner barcode fisik ke barcode pada KTM atau ketikkan NIM peserta lalu tekan <kbd className="px-1.5 py-0.5 bg-white/20 rounded font-mono text-white text-[11px]">Enter</kbd>.
-            </p>
-
-            {/* Input Form */}
-            <form onSubmit={(e) => handleScanSubmit(e)} className="flex flex-col sm:flex-row items-stretch gap-3">
-              <div className="relative flex-1">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                  <CreditCard className="w-5 h-5 text-indigo-400" />
-                </div>
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={scanNim}
-                  onChange={(e) => setScanNim(e.target.value)}
-                  placeholder="Ketik NIM / Scan Barcode di sini..."
-                  autoFocus
-                  disabled={scanLoading || !currentSession}
-                  className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white text-slate-900 font-mono text-base sm:text-lg font-bold placeholder:text-slate-400 placeholder:font-normal focus:outline-hidden focus:ring-4 focus:ring-indigo-400 shadow-inner"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={scanLoading || !scanNim.trim() || !currentSession}
-                className="px-6 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
-              >
-                {scanLoading ? (
-                  <RefreshCw className="w-5 h-5 animate-spin" />
-                ) : (
-                  <>
-                    <Check className="w-5 h-5 stroke-[3]" />
-                    <span>Catat Presensi</span>
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Live Feedback Card */}
-            {scanResult && (
-              <div
-                className={`mt-5 p-4 rounded-2xl border transition-all animate-in fade-in slide-in-from-top-2 duration-300 ${
-                  scanResult.status === "success"
-                    ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-100"
-                    : scanResult.status === "already"
-                    ? "bg-amber-500/20 border-amber-400/40 text-amber-100"
-                    : scanResult.status === "not_found"
-                    ? "bg-rose-500/20 border-rose-400/40 text-rose-100"
-                    : "bg-red-500/20 border-red-400/40 text-red-100"
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  {scanResult.status === "success" && (
-                    <div className="p-2 bg-emerald-500 rounded-xl text-white font-bold shrink-0">
-                      <CheckCircle2 className="w-6 h-6" />
-                    </div>
-                  )}
-                  {scanResult.status === "already" && (
-                    <div className="p-2 bg-amber-500 rounded-xl text-white font-bold shrink-0">
-                      <AlertTriangle className="w-6 h-6" />
-                    </div>
-                  )}
-                  {(scanResult.status === "not_found" || scanResult.status === "error") && (
-                    <div className="p-2 bg-rose-500 rounded-xl text-white font-bold shrink-0">
-                      <X className="w-6 h-6" />
-                    </div>
-                  )}
-
-                  <div className="flex-1">
-                    <div className="font-bold text-white text-base">
-                      {scanResult.status === "success" && "Presensi Berhasil Masuk Aula!"}
-                      {scanResult.status === "already" && "Peringatan: Sudah Presensi Sebelumnya!"}
-                      {scanResult.status === "not_found" && "NIM Tidak Terdaftar dalam DPT"}
-                      {scanResult.status === "error" && "Gagal Memproses Presensi"}
-                    </div>
-                    <div className="text-xs opacity-90 mt-0.5">{scanResult.message}</div>
-
-                    {scanResult.student && scanResult.student.name !== "Belum Terdaftar" && (
-                      <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white">
-                          👤 {scanResult.student.name}
-                        </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white font-mono">
-                          🆔 {scanResult.student.nim}
-                        </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white">
-                          🎓 {getProdiFromNim(scanResult.student.nim)}
-                        </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white">
-                          📅 Angkatan {getAngkatanFromNim(scanResult.student.nim)}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Inline Quick Register when Not Found */}
-                    {scanResult.status === "not_found" && unregisteredNim && (
-                      <form onSubmit={handleQuickRegisterAndAttend} className="mt-3 pt-3 border-t border-rose-400/30 flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-rose-200 font-medium">Daftarkan langsung:</span>
-                        <input
-                          type="text"
-                          value={unregisteredName}
-                          onChange={(e) => setUnregisteredName(e.target.value)}
-                          placeholder="Masukkan Nama Lengkap Mahasiswa"
-                          className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-semibold placeholder:text-slate-400 flex-1 min-w-[200px]"
-                        />
-                        <button
-                          type="submit"
-                          disabled={!unregisteredName.trim() || scanLoading}
-                          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
-                        >
-                          <UserPlus className="w-3.5 h-3.5" />
-                          <span>Daftar &amp; Catat Hadir</span>
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
+            <button
+              onClick={() => setScanResult(null)}
+              className="p-1 rounded-lg hover:bg-black/5 text-slate-500 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-        </div>
+        )}
 
         {/* Tab Controls & Filter */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
@@ -824,9 +779,35 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            {/* Search Input & Action Buttons */}
+            {/* Input NIM, Search Input & Action Buttons */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px] flex-1 sm:flex-initial">
+              {currentSession && (
+                <form onSubmit={(e) => handleScanSubmit(e)} className="flex items-center gap-1.5">
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={scanNim}
+                    onChange={(e) => setScanNim(e.target.value)}
+                    placeholder="Input NIM peserta..."
+                    disabled={scanLoading || !currentSession}
+                    className="w-36 sm:w-44 px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono"
+                  />
+                  <button
+                    type="submit"
+                    disabled={scanLoading || !scanNim.trim() || !currentSession}
+                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    {scanLoading ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    )}
+                    <span>Catat Hadir</span>
+                  </button>
+                </form>
+              )}
+
+              <div className="relative min-w-[180px] flex-1 sm:flex-initial">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
@@ -902,7 +883,7 @@ export default function DashboardPage() {
                         <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
                         <p className="font-semibold">Belum ada data kehadiran pada sesi ini</p>
                         <p className="text-[11px] mt-0.5">
-                          Arahkan barcode scanner ke KTM atau ketik NIM di atas untuk mencatat presensi.
+                          Ketik NIM peserta di atas atau pilih dari Data Mahasiswa untuk mencatat presensi.
                         </p>
                       </td>
                     </tr>
