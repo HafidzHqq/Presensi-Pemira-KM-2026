@@ -1,0 +1,491 @@
+nih pakai ini koenki ke BE juga <div style={{width: 1440, minHeight: 1150, background: '#F6F7FB', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'inline-flex'}}>
+  <div style={{alignSelf: 'stretch', height: 80, paddingLeft: 48, paddingRight: 48, background: 'white', overflow: 'hidden', borderBottom: '1px #E7EBF2 solid', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+    <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 12, display: 'flex'}}>
+      <div style={{width: 4, height: 34, background: '#5145D8', borderRadius: 2}} />
+      <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 3, display: 'inline-flex'}}>
+        <div style={{color: '#17223B', fontSize: 14, fontFamily: 'Inter', fontWeight: '800', letterSpacing: 0.80, wordWrap: 'break-word'}}>PEMILIHAN RAYA</div>
+        <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', letterSpacing: 2.20, wordWrap: 'break-word'}}>KM ITERA</div>
+      </div>
+    </div>
+    <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'flex'}}>
+      <div style={{height: 38, paddingLeft: 13, paddingRight: 13, background: '#EFEDFF', overflow: 'hidden', borderRadius: 8, justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+        <div style={{width: 16, height: 16, position: 'relative', overflow: 'hidden'}}>
+          <div style={{width: 12, height: 12, left: 2, top: 2, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+        </div>
+        <div style={{color: '#5145D8', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Dashboard</div>
+      </div>
+      <div style={{height: 38, paddingLeft: 13, paddingRight: 13, background: 'white', overflow: 'hidden', borderRadius: 8, justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+        <div style={{width: 16, height: 16, position: 'relative', overflow: 'hidden'}}>
+          <div style={{width: 13.33, height: 12, left: 1.33, top: 2, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+        </div>
+        <div style={{color: '#748096', fontSize: 12, fontFamily: 'Inter', fontWeight: '500', wordWrap: 'break-word'}}>Data pemilih</div>
+      </div>
+      <div style={{height: 38, paddingLeft: 13, paddingRight: 13, background: 'white', overflow: 'hidden', borderRadius: 8, justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+        <div style={{width: 16, height: 16, position: 'relative', overflow: 'hidden'}}>
+          <div style={{width: 13.34, height: 13.33, left: 1.33, top: 1.34, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+        </div>
+        <div style={{color: '#748096', fontSize: 12, fontFamily: 'Inter', fontWeight: '500', wordWrap: 'break-word'}}>Verifikasi KTM</div>
+      </div>
+      <div style={{height: 38, paddingLeft: 13, paddingRight: 13, background: 'white', overflow: 'hidden', borderRadius: 8, justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+        <div style={{width: 16, height: 16, position: 'relative', overflow: 'hidden'}}>
+          <div style={{width: 13.33, height: 12, left: 1.33, top: 2, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+        </div>
+        <div style={{color: '#748096', fontSize: 12, fontFamily: 'Inter', fontWeight: '500', wordWrap: 'break-word'}}>Rekap pemilihan</div>
+      </div>
+    </div>
+    <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 14, display: 'flex'}}>
+      <div style={{width: 19, height: 19, position: 'relative', overflow: 'hidden'}}>
+        <div style={{width: 14.25, height: 15.83, left: 2.38, top: 1.58, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+      </div>
+      <div style={{width: 1, height: 28, background: '#E7EBF2'}} />
+      <div style={{width: 34, height: 34, background: '#EFEDFF', overflow: 'hidden', borderRadius: 100, justifyContent: 'center', alignItems: 'center', display: 'flex'}}>
+        <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '700', wordWrap: 'break-word'}}>AP</div>
+      </div>
+      <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 3, display: 'inline-flex'}}>
+        <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Admin Panitia</div>
+        <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Administrator</div>
+      </div>
+      <div style={{width: 14, height: 14, position: 'relative', overflow: 'hidden'}}>
+        <div style={{width: 7, height: 3.50, left: 3.50, top: 5.25, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+      </div>
+    </div>
+  </div>
+  <div style={{alignSelf: 'stretch', paddingTop: 30, paddingBottom: 24, paddingLeft: 48, paddingRight: 48, overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 24, display: 'flex'}}>
+    <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 22, display: 'flex'}}>
+      <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+        <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 7, display: 'inline-flex'}}>
+          <div style={{color: '#17223B', fontSize: 27, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Dashboard panitia</div>
+          <div style={{color: '#748096', fontSize: 13, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Kelola pemilih, jaga integritas suara, dan pantau partisipasi dalam satu ruang.</div>
+        </div>
+        <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'flex'}}>
+          <div style={{paddingLeft: 9, paddingRight: 9, paddingTop: 5, paddingBottom: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 100, justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+            <div style={{color: '#5145D8', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Mode simulasi</div>
+          </div>
+          <div style={{height: 38, paddingLeft: 14, paddingRight: 14, background: 'white', overflow: 'hidden', borderRadius: 8, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+            <div style={{width: 15, height: 15, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 11.25, height: 11.25, left: 1.88, top: 1.88, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Unduh laporan</div>
+          </div>
+        </div>
+      </div>
+      <div style={{alignSelf: 'stretch', height: 164, paddingLeft: 26, paddingRight: 26, background: 'linear-gradient(117deg, #39318B 0%, #191F43 100%)', overflow: 'hidden', borderRadius: 16, justifyContent: 'flex-start', alignItems: 'center', gap: 30, display: 'inline-flex'}}>
+        <div style={{flex: '1 1 0', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 12, display: 'inline-flex'}}>
+          <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'inline-flex'}}>
+            <div style={{width: 6, height: 6, background: '#88D4B5', borderRadius: 9999}} />
+            <div style={{color: '#A9E0CB', fontSize: 10, fontFamily: 'Inter', fontWeight: '700', letterSpacing: 1.20, wordWrap: 'break-word'}}>SIMULASI PEMUNGUTAN SUARA</div>
+          </div>
+          <div style={{alignSelf: 'stretch', color: 'white', fontSize: 25, fontFamily: 'Inter', fontWeight: '700', wordWrap: 'break-word'}}>Satu suara, arah baru KM ITERA.</div>
+          <div style={{alignSelf: 'stretch', color: '#C8C8EB', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Pastikan setiap pemilih terverifikasi dan setiap suara tercatat dengan aman.</div>
+          <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 16, display: 'inline-flex'}}>
+            <div style={{color: '#C8C8EB', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Presiden Mahasiswa &amp; DPM</div>
+            <div style={{width: 3, height: 3, background: '#C8C8EB', borderRadius: 9999}} />
+            <div style={{color: '#C8C8EB', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Data ilustratif • Bukan jadwal resmi</div>
+          </div>
+        </div>
+        <div style={{width: 246, height: 146, position: 'relative', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex'}}>
+          <div style={{width: 146, height: 146, left: 42, top: 0, position: 'absolute', borderRadius: 9999, border: '1px rgba(255, 255, 255, 0.08) solid'}} />
+          <div style={{width: 102, height: 102, left: 64, top: 22, position: 'absolute', borderRadius: 9999, border: '1px rgba(255, 255, 255, 0.08) solid'}} />
+          <div style={{width: 144, height: 79, left: 50, top: 63, position: 'absolute'}} />
+          <div style={{width: 144, height: 42, left: 50, top: 63, position: 'absolute', background: '#A8A4EE'}} />
+          <div style={{width: 74, height: 58, left: 50, top: 84, position: 'absolute', background: '#716AC9'}} />
+          <div style={{width: 70, height: 58, left: 124, top: 84, position: 'absolute', background: '#5550A4'}} />
+          <div style={{width: 56, height: 4, left: 94, top: 82, position: 'absolute', transform: 'rotate(-16deg)', transformOrigin: 'top left', background: '#202054', borderRadius: 2}} />
+          <div style={{width: 61, height: 72, left: 90, top: 13, position: 'absolute', transform: 'rotate(-12deg)', transformOrigin: 'top left', background: '#F4F2FF', overflow: 'hidden', borderRadius: 6, flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 8, display: 'inline-flex'}}>
+            <div style={{width: 32.02, height: 32.02, background: '#EAF7F1', overflow: 'hidden', borderRadius: 6, justifyContent: 'center', alignItems: 'center', display: 'inline-flex'}}>
+              <div style={{width: 23.72, height: 23.72, position: 'relative', overflow: 'hidden'}}>
+                <div style={{width: 14.95, height: 11.74, left: 4.30, top: 5.58, position: 'absolute', outline: '1.70px #178267 solid', outlineOffset: '-0.85px'}} />
+              </div>
+            </div>
+            <div style={{width: 30.95, height: 9.38, background: '#C6C1EB', borderRadius: 2}} />
+          </div>
+          <div style={{width: 7, height: 7, left: 204, top: 37, position: 'absolute', background: '#A9E0CB', borderRadius: 9999}} />
+          <div style={{width: 17, height: 17, position: 'relative', overflow: 'hidden'}}>
+            <div style={{width: 14.17, height: 14.17, left: 1.41, top: 1.42, position: 'absolute', outline: '1.70px #B2ADE8 solid', outlineOffset: '-0.85px'}} />
+          </div>
+        </div>
+        <div style={{width: 208, overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 12, display: 'inline-flex'}}>
+          <div style={{height: 38, paddingLeft: 14, paddingRight: 14, background: 'white', overflow: 'hidden', borderRadius: 8, outline: '1px white solid', outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'inline-flex'}}>
+            <div style={{width: 15, height: 15, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 11.25, height: 11.25, left: 1.88, top: 1.88, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#5145D8', fontSize: 12, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Verifikasi KTM pemilih</div>
+          </div>
+          <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'inline-flex'}}>
+            <div style={{width: 13, height: 13, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 10.83, height: 10.83, left: 1.08, top: 1.08, position: 'absolute', outline: '1.70px #C8C8EB solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#C8C8EB', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>186 KTM menunggu ditinjau</div>
+          </div>
+        </div>
+      </div>
+      <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 16, display: 'inline-flex'}}>
+        <div style={{flex: '1 1 0', height: 116, padding: 18, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'inline-flex'}}>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+            <div style={{color: '#748096', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Daftar pemilih tetap</div>
+            <div style={{width: 17, height: 17, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 14.17, height: 12.75, left: 1.42, top: 2.13, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'baseline', gap: 12, display: 'inline-flex'}}>
+            <div style={{color: '#17223B', fontSize: 29, fontFamily: 'Inter', fontWeight: '700', wordWrap: 'break-word'}}>4.800</div>
+          </div>
+          <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Mahasiswa dalam daftar pemilih</div>
+        </div>
+        <div style={{flex: '1 1 0', height: 116, padding: 18, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'inline-flex'}}>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+            <div style={{color: '#748096', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Pemilih terverifikasi</div>
+            <div style={{width: 17, height: 17, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 14.17, height: 14.17, left: 1.41, top: 1.42, position: 'absolute', outline: '1.70px #178267 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'baseline', gap: 12, display: 'inline-flex'}}>
+            <div style={{color: '#17223B', fontSize: 29, fontFamily: 'Inter', fontWeight: '700', wordWrap: 'break-word'}}>4.560</div>
+          </div>
+          <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>95% dari DPT • 240 belum terverifikasi</div>
+        </div>
+        <div style={{flex: '1 1 0', height: 116, padding: 18, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'inline-flex'}}>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+            <div style={{color: '#748096', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Sudah memilih</div>
+            <div style={{width: 17, height: 17, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 14.17, height: 9.92, left: 1.42, top: 3.54, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'baseline', gap: 12, display: 'inline-flex'}}>
+            <div style={{color: '#17223B', fontSize: 29, fontFamily: 'Inter', fontWeight: '700', wordWrap: 'break-word'}}>3.120</div>
+          </div>
+          <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>1.440 pemilih terverifikasi belum memilih</div>
+        </div>
+        <div style={{flex: '1 1 0', height: 116, padding: 18, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'inline-flex'}}>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+            <div style={{color: '#748096', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Tingkat partisipasi</div>
+            <div style={{width: 17, height: 17, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 14.17, height: 12.75, left: 1.42, top: 2.13, position: 'absolute', outline: '1.70px #178267 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'baseline', gap: 12, display: 'inline-flex'}}>
+            <div style={{color: '#17223B', fontSize: 29, fontFamily: 'Inter', fontWeight: '700', wordWrap: 'break-word'}}>65%</div>
+            <div style={{color: '#178267', fontSize: 11, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>dari DPT</div>
+          </div>
+          <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>3.120 dari 4.800 pemilih tetap</div>
+        </div>
+      </div>
+    </div>
+    <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 24, display: 'inline-flex'}}>
+      <div style={{width: 884, height: 280, padding: 22, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 18, display: 'inline-flex'}}>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+          <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 5, display: 'inline-flex'}}>
+            <div style={{color: '#17223B', fontSize: 16, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Partisipasi pemilih</div>
+            <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Akumulasi pemilih yang telah menggunakan hak suara</div>
+          </div>
+          <div style={{paddingLeft: 10, paddingRight: 10, paddingTop: 8, paddingBottom: 8, overflow: 'hidden', borderRadius: 6, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+            <div style={{color: '#17223B', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Sesi simulasi</div>
+            <div style={{width: 12, height: 12, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 6, height: 3, left: 3, top: 4.50, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 14, display: 'inline-flex'}}>
+          <div style={{width: 36, height: 148, overflow: 'hidden', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-start', display: 'inline-flex'}}>
+            <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>3.200</div>
+            <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>2.400</div>
+            <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>1.600</div>
+            <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>800</div>
+            <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>0</div>
+          </div>
+          <div style={{flex: '1 1 0', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 11, display: 'inline-flex'}}>
+            <div style={{alignSelf: 'stretch', height: 145, position: 'relative', overflow: 'hidden', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-start', display: 'flex'}}>
+              <div style={{alignSelf: 'stretch', height: 1, background: '#E7EBF2'}} />
+              <div style={{alignSelf: 'stretch', height: 1, background: '#E7EBF2'}} />
+              <div style={{alignSelf: 'stretch', height: 1, background: '#E7EBF2'}} />
+              <div style={{alignSelf: 'stretch', height: 1, background: '#E7EBF2'}} />
+              <div style={{alignSelf: 'stretch', height: 1, background: '#E7EBF2'}} />
+              <div style={{width: 786, height: 145, left: 0, top: 0, position: 'absolute', background: 'linear-gradient(180deg, rgba(113, 100, 227, 0.18) 0%, rgba(113, 100, 227, 0.01) 100%)'}} />
+              <div style={{width: 786, height: 145, left: 0, top: 0, position: 'absolute', border: '2.50px #5145D8 solid'}} />
+              <div style={{width: 8, height: 8, left: 779, top: 0, position: 'absolute', background: '#5145D8', borderRadius: 9999, border: '2px white solid'}} />
+              <div style={{paddingLeft: 9, paddingRight: 9, paddingTop: 5, paddingBottom: 5, left: 681, top: 8, position: 'absolute', background: '#5145D8', overflow: 'hidden', borderRadius: 6, justifyContent: 'flex-start', alignItems: 'flex-start', display: 'inline-flex'}}>
+                <div style={{color: 'white', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>3.120 pemilih</div>
+              </div>
+            </div>
+            <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>08.00</div>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>09.00</div>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>10.00</div>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>11.00</div>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>12.00</div>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>13.00</div>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>14.00</div>
+            </div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+          <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'flex'}}>
+            <div style={{width: 6, height: 6, background: '#5145D8', borderRadius: 9999}} />
+            <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Sudah memilih</div>
+          </div>
+          <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Waktu dan aktivitas bersifat ilustratif</div>
+        </div>
+      </div>
+      <div style={{flex: '1 1 0', height: 280, padding: 22, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 17, display: 'inline-flex'}}>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+          <div style={{color: '#17223B', fontSize: 16, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Partisipasi per angkatan</div>
+          <div style={{width: 16, height: 16, position: 'relative', overflow: 'hidden'}}>
+            <div style={{width: 13.33, height: 12, left: 1.33, top: 2, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+          </div>
+        </div>
+        <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Masing-masing 1.200 pemilih dalam DPT</div>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 14, display: 'flex'}}>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 7, display: 'flex'}}>
+            <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Angkatan 2022</div>
+              <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>840 pemilih  ·  70%</div>
+            </div>
+            <div style={{alignSelf: 'stretch', height: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 3, justifyContent: 'flex-start', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{width: 274.40, height: 5, background: '#5145D8', borderRadius: 3}} />
+            </div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 7, display: 'flex'}}>
+            <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Angkatan 2023</div>
+              <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>816 pemilih  ·  68%</div>
+            </div>
+            <div style={{alignSelf: 'stretch', height: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 3, justifyContent: 'flex-start', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{width: 266.56, height: 5, background: '#5145D8', borderRadius: 3}} />
+            </div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 7, display: 'flex'}}>
+            <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Angkatan 2024</div>
+              <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>768 pemilih  ·  64%</div>
+            </div>
+            <div style={{alignSelf: 'stretch', height: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 3, justifyContent: 'flex-start', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{width: 250.88, height: 5, background: '#5145D8', borderRadius: 3}} />
+            </div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 7, display: 'flex'}}>
+            <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Angkatan 2025</div>
+              <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>696 pemilih  ·  58%</div>
+            </div>
+            <div style={{alignSelf: 'stretch', height: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 3, justifyContent: 'flex-start', alignItems: 'flex-start', display: 'inline-flex'}}>
+              <div style={{width: 227.36, height: 5, background: '#5145D8', borderRadius: 3}} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 24, display: 'inline-flex'}}>
+      <div style={{width: 884, height: 360, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'inline-flex'}}>
+        <div style={{alignSelf: 'stretch', height: 65, paddingLeft: 20, paddingRight: 20, overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+          <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 5, display: 'inline-flex'}}>
+            <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 16, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Verifikasi KTM</div>
+              <div style={{paddingLeft: 9, paddingRight: 9, paddingTop: 5, paddingBottom: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 100, justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+                <div style={{color: '#5145D8', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>186 menunggu</div>
+              </div>
+            </div>
+            <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Cocokkan identitas KTM dengan data pemilih sebelum menyetujui.</div>
+          </div>
+          <div style={{overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'flex'}}>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Lihat semua</div>
+            <div style={{width: 14, height: 14, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 8.17, height: 8.17, left: 2.92, top: 2.92, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', height: 32, paddingLeft: 20, paddingRight: 20, background: '#F9FAFD', overflow: 'hidden', borderTop: '1px #E7EBF2 solid', borderBottom: '1px #E7EBF2 solid', justifyContent: 'flex-start', alignItems: 'center', gap: 14, display: 'inline-flex'}}>
+          <div style={{width: 258, color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '600', letterSpacing: 0.70, wordWrap: 'break-word'}}>MAHASISWA</div>
+          <div style={{width: 112, color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '600', letterSpacing: 0.70, wordWrap: 'break-word'}}>BERKAS</div>
+          <div style={{width: 92, color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '600', letterSpacing: 0.70, wordWrap: 'break-word'}}>DIAJUKAN</div>
+          <div style={{flex: '1 1 0', color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '600', letterSpacing: 0.70, wordWrap: 'break-word'}}>STATUS</div>
+          <div style={{width: 68, color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '600', letterSpacing: 0.70, wordWrap: 'break-word'}}>AKSI</div>
+        </div>
+        <div style={{alignSelf: 'stretch', height: 57, paddingLeft: 20, paddingRight: 20, overflow: 'hidden', borderBottom: '1px #E7EBF2 solid', justifyContent: 'flex-start', alignItems: 'center', gap: 14, display: 'inline-flex'}}>
+          <div style={{width: 258, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'flex'}}>
+            <div style={{width: 30, height: 30, background: '#F9FAFD', overflow: 'hidden', borderRadius: 100, justifyContent: 'center', alignItems: 'center', display: 'flex'}}>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>NP</div>
+            </div>
+            <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 4, display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Nadia Putri</div>
+              <div style={{color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>123140018 · Teknik Informatika</div>
+            </div>
+          </div>
+          <div style={{width: 112, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'flex'}}>
+            <div style={{width: 14, height: 14, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 9.33, height: 11.67, left: 2.33, top: 1.17, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Lihat KTM</div>
+          </div>
+          <div style={{width: 92, color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>13.58 WIB</div>
+          <div style={{flex: '1 1 0', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex'}}>
+            <div style={{paddingLeft: 9, paddingRight: 9, paddingTop: 5, paddingBottom: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 100, justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+              <div style={{width: 5, height: 5, background: '#5145D8', borderRadius: 9999}} />
+              <div style={{color: '#5145D8', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Menunggu</div>
+            </div>
+          </div>
+          <div style={{width: 68, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Tinjau</div>
+            <div style={{width: 13, height: 13, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 5.42, height: 5.42, left: 3.79, top: 3.79, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', height: 57, paddingLeft: 20, paddingRight: 20, overflow: 'hidden', borderBottom: '1px #E7EBF2 solid', justifyContent: 'flex-start', alignItems: 'center', gap: 14, display: 'inline-flex'}}>
+          <div style={{width: 258, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'flex'}}>
+            <div style={{width: 30, height: 30, background: '#F9FAFD', overflow: 'hidden', borderRadius: 100, justifyContent: 'center', alignItems: 'center', display: 'flex'}}>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>RP</div>
+            </div>
+            <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 4, display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Rizky Pratama</div>
+              <div style={{color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>122120045 · Teknik Geofisika</div>
+            </div>
+          </div>
+          <div style={{width: 112, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'flex'}}>
+            <div style={{width: 14, height: 14, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 9.33, height: 11.67, left: 2.33, top: 1.17, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Lihat KTM</div>
+          </div>
+          <div style={{width: 92, color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>13.55 WIB</div>
+          <div style={{flex: '1 1 0', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex'}}>
+            <div style={{paddingLeft: 9, paddingRight: 9, paddingTop: 5, paddingBottom: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 100, justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+              <div style={{width: 5, height: 5, background: '#5145D8', borderRadius: 9999}} />
+              <div style={{color: '#5145D8', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Menunggu</div>
+            </div>
+          </div>
+          <div style={{width: 68, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Tinjau</div>
+            <div style={{width: 13, height: 13, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 5.42, height: 5.42, left: 3.79, top: 3.79, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', height: 57, paddingLeft: 20, paddingRight: 20, overflow: 'hidden', borderBottom: '1px #E7EBF2 solid', justifyContent: 'flex-start', alignItems: 'center', gap: 14, display: 'inline-flex'}}>
+          <div style={{width: 258, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'flex'}}>
+            <div style={{width: 30, height: 30, background: '#F9FAFD', overflow: 'hidden', borderRadius: 100, justifyContent: 'center', alignItems: 'center', display: 'flex'}}>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>AR</div>
+            </div>
+            <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 4, display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Aulia Rahma</div>
+              <div style={{color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>124250032 · Teknik Lingkungan</div>
+            </div>
+          </div>
+          <div style={{width: 112, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'flex'}}>
+            <div style={{width: 14, height: 14, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 9.33, height: 11.67, left: 2.33, top: 1.17, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Lihat KTM</div>
+          </div>
+          <div style={{width: 92, color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>13.52 WIB</div>
+          <div style={{flex: '1 1 0', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex'}}>
+            <div style={{paddingLeft: 9, paddingRight: 9, paddingTop: 5, paddingBottom: 5, background: '#FFF5E2', overflow: 'hidden', borderRadius: 100, justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+              <div style={{width: 5, height: 5, background: '#A56B17', borderRadius: 9999}} />
+              <div style={{color: '#A56B17', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Perlu perbaikan</div>
+            </div>
+          </div>
+          <div style={{width: 68, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Tinjau</div>
+            <div style={{width: 13, height: 13, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 5.42, height: 5.42, left: 3.79, top: 3.79, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', height: 57, paddingLeft: 20, paddingRight: 20, overflow: 'hidden', borderBottom: '1px #E7EBF2 solid', justifyContent: 'flex-start', alignItems: 'center', gap: 14, display: 'inline-flex'}}>
+          <div style={{width: 258, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 10, display: 'flex'}}>
+            <div style={{width: 30, height: 30, background: '#F9FAFD', overflow: 'hidden', borderRadius: 100, justifyContent: 'center', alignItems: 'center', display: 'flex'}}>
+              <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>DS</div>
+            </div>
+            <div style={{overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 4, display: 'inline-flex'}}>
+              <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Dimas Saputra</div>
+              <div style={{color: '#748096', fontSize: 9, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>125160024 · Matematika</div>
+            </div>
+          </div>
+          <div style={{width: 112, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 6, display: 'flex'}}>
+            <div style={{width: 14, height: 14, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 9.33, height: 11.67, left: 2.33, top: 1.17, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Lihat KTM</div>
+          </div>
+          <div style={{width: 92, color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>13.49 WIB</div>
+          <div style={{flex: '1 1 0', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex'}}>
+            <div style={{paddingLeft: 9, paddingRight: 9, paddingTop: 5, paddingBottom: 5, background: '#EFEDFF', overflow: 'hidden', borderRadius: 100, justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+              <div style={{width: 5, height: 5, background: '#5145D8', borderRadius: 9999}} />
+              <div style={{color: '#5145D8', fontSize: 10, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Menunggu</div>
+            </div>
+          </div>
+          <div style={{width: 68, overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 5, display: 'flex'}}>
+            <div style={{color: '#5145D8', fontSize: 11, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Tinjau</div>
+            <div style={{width: 13, height: 13, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 5.42, height: 5.42, left: 3.79, top: 3.79, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', height: 35, paddingLeft: 20, paddingRight: 20, overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+          <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>4 pengajuan contoh dari 240 belum terverifikasi</div>
+          <div style={{color: '#A56B17', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>54 perlu perbaikan</div>
+        </div>
+      </div>
+      <div style={{flex: '1 1 0', height: 360, padding: 22, background: 'white', overflow: 'hidden', borderRadius: 12, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 17, display: 'inline-flex'}}>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+          <div style={{color: '#17223B', fontSize: 16, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Rekap pemilihan</div>
+          <div style={{width: 17, height: 17, position: 'relative', overflow: 'hidden'}}>
+            <div style={{width: 14.14, height: 14.13, left: 1.42, top: 1.45, position: 'absolute', outline: '1.70px #748096 solid', outlineOffset: '-0.85px'}} />
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'flex'}}>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'baseline', display: 'inline-flex'}}>
+            <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Distribusi status pemilih</div>
+            <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>4.800 DPT</div>
+          </div>
+          <div style={{alignSelf: 'stretch', height: 10, overflow: 'hidden', borderRadius: 5, justifyContent: 'flex-start', alignItems: 'flex-start', gap: 3, display: 'inline-flex'}}>
+            <div style={{width: 249, height: 10, background: '#5145D8'}} />
+            <div style={{width: 113, height: 10, background: '#AAA5EE'}} />
+            <div style={{flex: '1 1 0', height: 10, background: '#DFE3ED'}} />
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 13, display: 'flex'}}>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'inline-flex'}}>
+            <div style={{width: 7, height: 7, background: '#5145D8', borderRadius: 9999}} />
+            <div style={{flex: '1 1 0', color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Sudah memilih</div>
+            <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>3.120</div>
+            <div style={{width: 32, textAlign: 'right', color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>65%</div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'inline-flex'}}>
+            <div style={{width: 7, height: 7, background: '#AAA5EE', borderRadius: 9999}} />
+            <div style={{flex: '1 1 0', color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Terverifikasi, belum memilih</div>
+            <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>1.440</div>
+            <div style={{width: 32, textAlign: 'right', color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>30%</div>
+          </div>
+          <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'inline-flex'}}>
+            <div style={{width: 7, height: 7, background: '#DFE3ED', borderRadius: 9999}} />
+            <div style={{flex: '1 1 0', color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Belum terverifikasi</div>
+            <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>240</div>
+            <div style={{width: 32, textAlign: 'right', color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>5%</div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', padding: 12, background: '#F9FAFD', overflow: 'hidden', borderRadius: 8, justifyContent: 'flex-start', alignItems: 'flex-start', gap: 9, display: 'inline-flex'}}>
+          <div style={{width: 17, height: 17, position: 'relative', overflow: 'hidden'}}>
+            <div style={{width: 11.33, height: 14.17, left: 2.83, top: 1.42, position: 'absolute', outline: '1.70px #178267 solid', outlineOffset: '-0.85px'}} />
+          </div>
+          <div style={{flex: '1 1 0', overflow: 'hidden', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 4, display: 'inline-flex'}}>
+            <div style={{alignSelf: 'stretch', color: '#17223B', fontSize: 11, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Kerahasiaan pilihan tetap terjaga</div>
+            <div style={{alignSelf: 'stretch', color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', lineHeight: 15, wordWrap: 'break-word'}}>Dashboard hanya menampilkan status pemilih, bukan pilihan atau perolehan kandidat.</div>
+          </div>
+        </div>
+        <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+          <div style={{color: '#748096', fontSize: 10, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Rekap partisipasi • CSV</div>
+          <div style={{height: 38, paddingLeft: 14, paddingRight: 14, background: 'white', overflow: 'hidden', borderRadius: 8, outline: '1px #E7EBF2 solid', outlineOffset: '-1px', justifyContent: 'flex-start', alignItems: 'center', gap: 8, display: 'flex'}}>
+            <div style={{width: 15, height: 15, position: 'relative', overflow: 'hidden'}}>
+              <div style={{width: 11.25, height: 11.25, left: 1.88, top: 1.88, position: 'absolute', outline: '1.70px #5145D8 solid', outlineOffset: '-0.85px'}} />
+            </div>
+            <div style={{color: '#17223B', fontSize: 12, fontFamily: 'Inter', fontWeight: '600', wordWrap: 'break-word'}}>Ekspor rekap</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style={{alignSelf: 'stretch', overflow: 'hidden', justifyContent: 'space-between', alignItems: 'center', display: 'inline-flex'}}>
+      <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>Pratinjau panitia • Seluruh nama dan angka merupakan data ilustratif, bukan informasi resmi.</div>
+      <div style={{color: '#748096', fontSize: 11, fontFamily: 'Inter', fontWeight: '400', wordWrap: 'break-word'}}>PEMILIHAN RAYA / KM ITERA</div>
+    </div>
+  </div>
+</div>

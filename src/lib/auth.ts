@@ -1,0 +1,67 @@
+import { SignJWT, jwtVerify } from "jose";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+
+const JWT_SECRET = new TextEncoder().encode(
+  process.env.JWT_SECRET || "presensi-mahasiswa-ktm-super-secure-jwt-key-2026"
+);
+
+export const COOKIE_NAME = "presensi_admin_token";
+
+export interface AdminPayload {
+  id: string;
+  email: string;
+  name: string;
+}
+
+export async function signAdminToken(payload: AdminPayload): Promise<string> {
+  return await new SignJWT({ ...payload })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("7d")
+    .sign(JWT_SECRET);
+}
+
+export async function verifyAdminToken(token: string): Promise<AdminPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, JWT_SECRET);
+    return {
+      id: payload.id as string,
+      email: payload.email as string,
+      name: payload.name as string,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getSessionAdmin(): Promise<AdminPayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return null;
+  return await verifyAdminToken(token);
+}
+
+export function setAdminCookie(res: NextResponse, token: string): void {
+  res.cookies.set({
+    name: COOKIE_NAME,
+    value: token,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+  });
+}
+
+export function removeAdminCookie(res: NextResponse): void {
+  res.cookies.set({
+    name: COOKIE_NAME,
+    value: "",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+}
