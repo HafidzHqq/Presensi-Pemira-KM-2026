@@ -366,65 +366,6 @@ export default function MonitorPage() {
             </div>
           </div>
         </div>
-
-        {/* ROW 2: LIVE FEED RECENT ATTENDEES (MAHASISWA YANG BARU SAJA HADIR) */}
-        <div className="rounded-3xl bg-slate-900/80 border border-slate-800/80 p-6 lg:p-8 backdrop-blur-xl">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <div className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
-              <h2 className="text-lg lg:text-xl font-bold text-white tracking-tight flex items-center gap-2">
-                <span>Mahasiswa Baru Saja Hadir</span>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                  Live Feed
-                </span>
-              </h2>
-            </div>
-            <div className="text-xs text-slate-400 hidden sm:flex items-center gap-1.5 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Pembaruan otomatis tiap 2.5 detik</span>
-            </div>
-          </div>
-
-          {recentAttendees.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 font-medium">
-              Belum ada mahasiswa yang tercatat pada sesi ini.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5">
-              {recentAttendees.slice(0, 5).map((att, idx) => (
-                <div
-                  key={att.id}
-                  className={`rounded-2xl p-4 border transition-all duration-500 relative overflow-hidden ${
-                    idx === 0
-                      ? "bg-gradient-to-b from-indigo-900/50 to-slate-900/90 border-indigo-500/60 shadow-lg shadow-indigo-500/10 ring-1 ring-indigo-400/40"
-                      : "bg-slate-950/60 border-slate-800/80 hover:border-slate-700"
-                  }`}
-                >
-                  {idx === 0 && (
-                    <span className="absolute top-2 right-2 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 tracking-wider">
-                      Terbaru
-                    </span>
-                  )}
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                    <span className="text-[11px] font-mono text-slate-400 font-semibold">
-                      {att.timeFormatted}
-                    </span>
-                  </div>
-                  <h3 className="font-bold text-white text-sm lg:text-base leading-snug line-clamp-1 mb-1" title={att.name}>
-                    {att.name}
-                  </h3>
-                  <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
-                    <span className="text-indigo-300 font-bold">{att.nim}</span>
-                    <span className="text-[11px] text-slate-400 truncate max-w-[110px]" title={att.prodi}>
-                      {att.prodi}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </main>
 
       {/* FOOTER */}
