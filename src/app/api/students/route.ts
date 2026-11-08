@@ -5,7 +5,7 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q") || undefined;
-    const students = await listStudents(query);
+    const students = listStudents(query);
     return NextResponse.json({ success: true, data: students });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal mengambil data mahasiswa";
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const student = await createStudent(nim, name);
+    const student = createStudent(nim, name);
     return NextResponse.json({ success: true, data: student }, { status: 201 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal menambahkan mahasiswa";

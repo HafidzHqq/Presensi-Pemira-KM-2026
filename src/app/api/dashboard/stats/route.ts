@@ -1,21 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getProdiFromNim, getAngkatanFromNim } from "@/lib/db-service";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const db = getDb();
     const { searchParams } = new URL(req.url);
     const requestedSessionId = searchParams.get("sessionId");
 
     // Fetch all sessions
-    const allSessions = await query<any>(`
+    const sessionsStmt = db.prepare(`
       SELECT s.*, 
-        (SELECT COUNT(*)::int FROM attendance a WHERE a.session_id = s.id) as total_attendance
+        (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) as total_attendance
       FROM sessions s
       ORDER BY s.date DESC, s.created_at DESC
     `);
+    const allSessions = sessionsStmt.all() as any[];
 
     // Pick active session or requested session
     let currentSession = null;
@@ -27,19 +29,20 @@ export async function GET(req: NextRequest) {
     }
 
     // Total Target Peserta Terdaftar (Students master data)
-    const countStudentsRes = await query<{ count: number }>("SELECT count(*)::int as count FROM students");
-    const totalDpt = countStudentsRes[0]?.count || 0;
+    const countStudentsStmt = db.prepare("SELECT count(*) as count FROM students");
+    const totalDpt = (countStudentsStmt.get() as any)?.count || 0;
 
     // Attendances in this session
     let attendances: any[] = [];
     if (currentSession) {
-      attendances = await query<any>(`
+      const attStmt = db.prepare(`
         SELECT a.*, s.name as student_name
         FROM attendance a
         LEFT JOIN students s ON a.nim = s.nim
-        WHERE a.session_id = $1
+        WHERE a.session_id = ?
         ORDER BY a.scanned_at DESC
-      `, [currentSession.id]);
+      `);
+      attendances = attStmt.all(currentSession.id) as any[];
     }
 
     const votedCount = attendances.length;
@@ -50,7 +53,8 @@ export async function GET(req: NextRequest) {
     const participationRate = totalDpt > 0 ? Math.round((votedCount / totalDpt) * 100) : 0;
 
     // Fetch all students for angkatan & pending list
-    const allStudents = await query<any>("SELECT * FROM students ORDER BY nim ASC");
+    const allStudentsStmt = db.prepare("SELECT * FROM students ORDER BY nim ASC");
+    const allStudents = allStudentsStmt.all() as any[];
 
     // Angkatan breakdown
     const angkatanMap: Record<string, { total: number; voted: number }> = {
@@ -99,8 +103,8 @@ export async function GET(req: NextRequest) {
     // Distribute actual attendees by their scanned hour
     attendances.forEach((att) => {
       if (att.scanned_at) {
-        const d = new Date(att.scanned_at);
-        const hour = !isNaN(d.getTime()) ? d.getHours() : 10;
+        const timePart = att.scanned_at.split(" ")[1] || "";
+        const hour = parseInt(timePart.split(":")[0] || "10", 10);
         const idx = Math.min(6, Math.max(0, hour - 8));
         hourlyCounts[idx] = (hourlyCounts[idx] || 0) + 1;
       }
@@ -141,21 +145,12 @@ export async function GET(req: NextRequest) {
     // If fewer than 4 pending, fill with attended
     attendances.slice(0, 4).forEach((att) => {
       if (verificationRows.length < 6) {
-        let formattedTime = "12.00 WIB";
-        if (att.scanned_at) {
-          const d = new Date(att.scanned_at);
-          if (!isNaN(d.getTime())) {
-            const hh = String(d.getHours()).padStart(2, "0");
-            const mm = String(d.getMinutes()).padStart(2, "0");
-            formattedTime = `${hh}.${mm} WIB`;
-          }
-        }
         verificationRows.push({
           id: att.id,
           nim: att.nim,
           name: att.name,
           prodi: getProdiFromNim(att.nim),
-          time: formattedTime,
+          time: (att.scanned_at ? att.scanned_at.split(" ")[1]?.substring(0, 5) : "12.00") + " WIB",
           status: "Terverifikasi",
           isAttended: true,
         });

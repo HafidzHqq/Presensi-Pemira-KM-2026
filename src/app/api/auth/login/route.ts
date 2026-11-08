@@ -15,7 +15,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const admin = await findAdminByEmail(email);
+    const admin = findAdminByEmail(email);
     if (!admin) {
       return NextResponse.json(
         { error: "Email atau kata sandi tidak valid." },

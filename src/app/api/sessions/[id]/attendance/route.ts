@@ -12,12 +12,12 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const session = await getSessionById(id);
+    const session = getSessionById(id);
     if (!session) {
       return NextResponse.json({ error: "Sesi tidak ditemukan." }, { status: 404 });
     }
 
-    const attendance = await listAttendanceBySession(id);
+    const attendance = listAttendanceBySession(id);
     const { searchParams } = new URL(request.url);
 
     if (searchParams.get("format") === "csv") {
@@ -59,7 +59,7 @@ export async function POST(
       return NextResponse.json({ error: "NIM wajib diisi." }, { status: 400 });
     }
 
-    const result = await recordAttendance(id, nim, allowAutoRegisterName);
+    const result = recordAttendance(id, nim, allowAutoRegisterName);
 
     // Return appropriate HTTP status codes based on business result
     if (result.status === "error") {
@@ -89,7 +89,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Parameter NIM wajib disediakan." }, { status: 400 });
     }
 
-    await deleteAttendance(id, nim);
+    deleteAttendance(id, nim);
     return NextResponse.json({ success: true, message: "Presensi berhasil dibatalkan." });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal menghapus presensi";

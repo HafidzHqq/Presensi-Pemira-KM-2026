@@ -1,21 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getProdiFromNim, getAngkatanFromNim } from "@/lib/db-service";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const db = getDb();
     const { searchParams } = new URL(req.url);
     const requestedSessionId = searchParams.get("sessionId");
 
     // All sessions
-    const allSessions = await query<any>(`
+    const sessionsStmt = db.prepare(`
       SELECT s.*, 
-        (SELECT COUNT(*)::int FROM attendance a WHERE a.session_id = s.id) as total_attendance
+        (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) as total_attendance
       FROM sessions s
       ORDER BY s.date DESC, s.created_at DESC
     `);
+    const allSessions = sessionsStmt.all() as any[];
 
     let session = null;
     if (requestedSessionId) {
@@ -25,17 +27,18 @@ export async function GET(req: NextRequest) {
       session = allSessions.find((s) => s.status === "active") || allSessions[0] || null;
     }
 
-    const countStudentsRes = await query<{ count: number }>("SELECT count(*)::int as count FROM students");
-    const totalDpt = countStudentsRes[0]?.count || 0;
+    const countStudentsStmt = db.prepare("SELECT count(*) as count FROM students");
+    const totalDpt = (countStudentsStmt.get() as any)?.count || 0;
 
     let attendances: any[] = [];
     if (session) {
-      attendances = await query<any>(`
+      const attStmt = db.prepare(`
         SELECT a.id, a.session_id, a.nim, a.name, a.scanned_at
         FROM attendance a
-        WHERE a.session_id = $1
+        WHERE a.session_id = ?
         ORDER BY a.scanned_at DESC
-      `, [session.id]);
+      `);
+      attendances = attStmt.all(session.id) as any[];
     }
 
     const totalHadir = attendances.length;
@@ -44,16 +47,7 @@ export async function GET(req: NextRequest) {
 
     // Recent attendees (latest 10)
     const recentAttendees = attendances.slice(0, 10).map((att) => {
-      let timeFormatted = "-";
-      if (att.scanned_at) {
-        const d = new Date(att.scanned_at);
-        if (!isNaN(d.getTime())) {
-          const hh = String(d.getHours()).padStart(2, "0");
-          const mm = String(d.getMinutes()).padStart(2, "0");
-          const ss = String(d.getSeconds()).padStart(2, "0");
-          timeFormatted = `${hh}:${mm}:${ss} WIB`;
-        }
-      }
+      const timePart = att.scanned_at ? att.scanned_at.split(" ")[1]?.substring(0, 8) : "";
       return {
         id: att.id,
         nim: att.nim,
@@ -61,7 +55,7 @@ export async function GET(req: NextRequest) {
         prodi: getProdiFromNim(att.nim),
         angkatan: getAngkatanFromNim(att.nim),
         scanned_at: att.scanned_at,
-        timeFormatted,
+        timeFormatted: timePart ? `${timePart} WIB` : "-",
       };
     });
 
@@ -72,7 +66,8 @@ export async function GET(req: NextRequest) {
       angkatanMap[y] = { total: 0, hadir: 0 };
     }
 
-    const allStudents = await query<{ nim: string }>("SELECT nim FROM students");
+    const allStudentsStmt = db.prepare("SELECT nim FROM students");
+    const allStudents = allStudentsStmt.all() as { nim: string }[];
     allStudents.forEach((st) => {
       const yr = getAngkatanFromNim(st.nim);
       if (angkatanMap[yr]) {

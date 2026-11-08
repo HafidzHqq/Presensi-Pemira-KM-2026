@@ -1,4 +1,4 @@
-import { query, Student, Session, Attendance, Admin } from "./db";
+import { getDb, Student, Session, Attendance, Admin } from "./db";
 import crypto from "node:crypto";
 
 export interface AttendanceResult {
@@ -12,92 +12,125 @@ export interface AttendanceResult {
 }
 
 // ----------------- ADMIN / AUTH -----------------
-export async function findAdminByEmail(email: string): Promise<Admin | null> {
-  const rows = await query<Admin>("SELECT * FROM admins WHERE lower(email) = lower($1)", [email.trim()]);
-  return rows[0] || null;
+export function findAdminByEmail(email: string): Admin | null {
+  const db = getDb();
+  const stmt = db.prepare("SELECT * FROM admins WHERE lower(email) = lower(?)");
+  const row = stmt.get(email.trim()) as Admin | undefined;
+  return row || null;
 }
 
-export async function findAdminById(id: string): Promise<Admin | null> {
-  const rows = await query<Admin>("SELECT * FROM admins WHERE id = $1", [id]);
-  return rows[0] || null;
+export function findAdminById(id: string): Admin | null {
+  const db = getDb();
+  const stmt = db.prepare("SELECT * FROM admins WHERE id = ?");
+  const row = stmt.get(id) as Admin | undefined;
+  return row || null;
 }
 
 // ----------------- STUDENTS -----------------
-export async function listStudents(search?: string): Promise<Student[]> {
+export function listStudents(search?: string): Student[] {
+  const db = getDb();
   if (search && search.trim()) {
     const q = `%${search.trim()}%`;
-    return await query<Student>(
-      "SELECT * FROM students WHERE nim ILIKE $1 OR name ILIKE $2 ORDER BY nim ASC",
-      [q, q]
-    );
+    const stmt = db.prepare(`
+      SELECT * FROM students 
+      WHERE nim LIKE ? OR name LIKE ? 
+      ORDER BY nim ASC
+    `);
+    return stmt.all(q, q) as unknown as Student[];
   }
-  return await query<Student>("SELECT * FROM students ORDER BY nim ASC");
+
+  const stmt = db.prepare("SELECT * FROM students ORDER BY nim ASC");
+  return stmt.all() as unknown as Student[];
 }
 
-export async function getStudentByNim(nim: string): Promise<Student | null> {
+export function getStudentByNim(nim: string): Student | null {
+  const db = getDb();
   const cleanNim = nim.trim();
-  const rows = await query<Student>("SELECT * FROM students WHERE nim = $1", [cleanNim]);
-  return rows[0] || null;
+  const stmt = db.prepare("SELECT * FROM students WHERE nim = ?");
+  const row = stmt.get(cleanNim) as Student | undefined;
+  return row || null;
 }
 
-export async function getStudentById(id: string): Promise<Student | null> {
-  const rows = await query<Student>("SELECT * FROM students WHERE id = $1", [id]);
-  return rows[0] || null;
+export function getStudentById(id: string): Student | null {
+  const db = getDb();
+  const stmt = db.prepare("SELECT * FROM students WHERE id = ?");
+  const row = stmt.get(id) as Student | undefined;
+  return row || null;
 }
 
-export async function createStudent(nim: string, name: string): Promise<Student> {
+export function createStudent(nim: string, name: string): Student {
+  const db = getDb();
   const cleanNim = nim.trim();
   const cleanName = name.trim();
 
-  const existing = await getStudentByNim(cleanNim);
+  const existing = getStudentByNim(cleanNim);
   if (existing) {
     throw new Error(`Mahasiswa dengan NIM ${cleanNim} sudah terdaftar.`);
   }
 
   const id = crypto.randomUUID();
-  const rows = await query<Student>(
-    "INSERT INTO students (id, nim, name) VALUES ($1, $2, $3) RETURNING *",
-    [id, cleanNim, cleanName]
-  );
-  return rows[0];
+  const now = new Date().toISOString();
+  const stmt = db.prepare(`
+    INSERT INTO students (id, nim, name, created_at)
+    VALUES (?, ?, ?, datetime('now', 'localtime'))
+  `);
+  stmt.run(id, cleanNim, cleanName);
+
+  return { id, nim: cleanNim, name: cleanName, created_at: now };
 }
 
-export async function updateStudent(id: string, nim: string, name: string): Promise<Student> {
+export function updateStudent(id: string, nim: string, name: string): Student {
+  const db = getDb();
   const cleanNim = nim.trim();
   const cleanName = name.trim();
 
   // Check unique NIM conflict
-  const existingWithNim = await getStudentByNim(cleanNim);
+  const existingWithNim = getStudentByNim(cleanNim);
   if (existingWithNim && existingWithNim.id !== id) {
     throw new Error(`NIM ${cleanNim} sudah digunakan oleh mahasiswa lain.`);
   }
 
-  const rows = await query<Student>(
-    "UPDATE students SET nim = $1, name = $2 WHERE id = $3 RETURNING *",
-    [cleanNim, cleanName, id]
-  );
-  if (rows.length === 0) {
+  const stmt = db.prepare(`
+    UPDATE students
+    SET nim = ?, name = ?
+    WHERE id = ?
+  `);
+  stmt.run(cleanNim, cleanName, id);
+
+  const updated = getStudentById(id);
+  if (!updated) {
     throw new Error("Mahasiswa tidak ditemukan.");
   }
-  return rows[0];
+  return updated;
 }
 
-export async function deleteStudent(id: string): Promise<boolean> {
-  await query("DELETE FROM students WHERE id = $1", [id]);
+export function deleteStudent(id: string): boolean {
+  const db = getDb();
+  const stmt = db.prepare("DELETE FROM students WHERE id = ?");
+  stmt.run(id);
   return true;
 }
 
-export async function importStudents(records: { nim: string; name: string }[]): Promise<{
+export function importStudents(records: { nim: string; name: string }[]): {
   inserted: number;
   updated: number;
   errors: { row: number; nim?: string; error: string }[];
-}> {
+} {
+  const db = getDb();
   let inserted = 0;
   let updated = 0;
   const errors: { row: number; nim?: string; error: string }[] = [];
 
-  for (let idx = 0; idx < records.length; idx++) {
-    const record = records[idx];
+  const findStmt = db.prepare("SELECT id FROM students WHERE nim = ?");
+  const insertStmt = db.prepare(`
+    INSERT INTO students (id, nim, name, created_at)
+    VALUES (?, ?, ?, datetime('now', 'localtime'))
+  `);
+  const updateStmt = db.prepare(`
+    UPDATE students SET name = ? WHERE id = ?
+  `);
+
+  records.forEach((record, idx) => {
     const rowNum = idx + 1;
     const cleanNim = (record.nim || "").toString().trim();
     const cleanName = (record.name || "").toString().trim();
@@ -108,83 +141,89 @@ export async function importStudents(records: { nim: string; name: string }[]): 
         nim: cleanNim,
         error: "NIM dan Nama wajib diisi.",
       });
-      continue;
+      return;
     }
 
     try {
-      const existing = await getStudentByNim(cleanNim);
+      const existing = findStmt.get(cleanNim) as { id: string } | undefined;
       if (existing) {
-        await query("UPDATE students SET name = $1 WHERE id = $2", [cleanName, existing.id]);
+        updateStmt.run(cleanName, existing.id);
         updated++;
       } else {
-        await query("INSERT INTO students (id, nim, name) VALUES ($1, $2, $3)", [
-          crypto.randomUUID(),
-          cleanNim,
-          cleanName,
-        ]);
+        insertStmt.run(crypto.randomUUID(), cleanNim, cleanName);
         inserted++;
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Gagal menyimpan baris";
       errors.push({ row: rowNum, nim: cleanNim, error: msg });
     }
-  }
+  });
 
   return { inserted, updated, errors };
 }
 
 // ----------------- SESSIONS -----------------
-export async function listSessions(): Promise<Session[]> {
-  return await query<Session>(`
+export function listSessions(): Session[] {
+  const db = getDb();
+  const stmt = db.prepare(`
     SELECT s.*, 
-      (SELECT COUNT(*)::int FROM attendance a WHERE a.session_id = s.id) as total_attendance
+      (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) as total_attendance
     FROM sessions s
     ORDER BY s.date DESC, s.created_at DESC
   `);
+  return stmt.all() as unknown as Session[];
 }
 
-export async function getSessionById(id: string): Promise<(Session & { total_attendance: number }) | null> {
-  const rows = await query<Session & { total_attendance: number }>(`
+export function getSessionById(id: string): (Session & { total_attendance: number }) | null {
+  const db = getDb();
+  const stmt = db.prepare(`
     SELECT s.*, 
-      (SELECT COUNT(*)::int FROM attendance a WHERE a.session_id = s.id) as total_attendance
+      (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) as total_attendance
     FROM sessions s
-    WHERE s.id = $1
-  `, [id]);
-  return rows[0] || null;
+    WHERE s.id = ?
+  `);
+  const row = stmt.get(id) as (Session & { total_attendance: number }) | undefined;
+  return row || null;
 }
 
-export async function createSession(data: {
+export function createSession(data: {
   title: string;
   date: string;
   note?: string;
-}): Promise<Session> {
+}): Session {
+  const db = getDb();
   const id = crypto.randomUUID();
-  await query(`
-    INSERT INTO sessions (id, title, date, note, status)
-    VALUES ($1, $2, $3, $4, 'active')
-  `, [id, data.title.trim(), data.date.trim(), data.note?.trim() || null]);
+  const stmt = db.prepare(`
+    INSERT INTO sessions (id, title, date, note, status, created_at)
+    VALUES (?, ?, ?, ?, 'active', datetime('now', 'localtime'))
+  `);
+  stmt.run(id, data.title.trim(), data.date.trim(), data.note?.trim() || null);
 
-  const created = await getSessionById(id);
+  const created = getSessionById(id);
   if (!created) {
     throw new Error("Gagal membuat sesi.");
   }
   return created;
 }
 
-export async function updateSessionStatus(id: string, status: "active" | "closed"): Promise<Session> {
-  await query("UPDATE sessions SET status = $1 WHERE id = $2", [status, id]);
-  const updated = await getSessionById(id);
+export function updateSessionStatus(id: string, status: "active" | "closed"): Session {
+  const db = getDb();
+  const stmt = db.prepare("UPDATE sessions SET status = ? WHERE id = ?");
+  stmt.run(status, id);
+
+  const updated = getSessionById(id);
   if (!updated) {
     throw new Error("Sesi tidak ditemukan.");
   }
   return updated;
 }
 
-export async function updateSession(
+export function updateSession(
   id: string,
   data: { title?: string; date?: string; note?: string; status?: "active" | "closed" }
-): Promise<Session> {
-  const current = await getSessionById(id);
+): Session {
+  const db = getDb();
+  const current = getSessionById(id);
   if (!current) {
     throw new Error("Sesi tidak ditemukan.");
   }
@@ -194,36 +233,41 @@ export async function updateSession(
   const note = data.note !== undefined ? data.note.trim() : current.note;
   const status = data.status !== undefined ? data.status : current.status;
 
-  await query(`
+  const stmt = db.prepare(`
     UPDATE sessions
-    SET title = $1, date = $2, note = $3, status = $4
-    WHERE id = $5
-  `, [title, date, note || null, status, id]);
+    SET title = ?, date = ?, note = ?, status = ?
+    WHERE id = ?
+  `);
+  stmt.run(title, date, note || null, status, id);
 
-  const updated = await getSessionById(id);
-  return updated!;
+  return getSessionById(id)!;
 }
 
-export async function deleteSession(id: string): Promise<boolean> {
-  await query("DELETE FROM sessions WHERE id = $1", [id]);
+export function deleteSession(id: string): boolean {
+  const db = getDb();
+  const stmt = db.prepare("DELETE FROM sessions WHERE id = ?");
+  stmt.run(id);
   return true;
 }
 
 // ----------------- ATTENDANCE -----------------
-export async function listAttendanceBySession(sessionId: string): Promise<Attendance[]> {
-  return await query<Attendance>(`
+export function listAttendanceBySession(sessionId: string): Attendance[] {
+  const db = getDb();
+  const stmt = db.prepare(`
     SELECT * FROM attendance
-    WHERE session_id = $1
+    WHERE session_id = ?
     ORDER BY scanned_at DESC
-  `, [sessionId]);
+  `);
+  return stmt.all(sessionId) as unknown as Attendance[];
 }
 
-export async function recordAttendance(
+export function recordAttendance(
   sessionId: string,
   rawNim: string,
   allowAutoRegisterName?: string
-): Promise<AttendanceResult> {
-  const session = await getSessionById(sessionId);
+): AttendanceResult {
+  const db = getDb();
+  const session = getSessionById(sessionId);
 
   if (!session) {
     return {
@@ -248,12 +292,12 @@ export async function recordAttendance(
   }
 
   // 1. Lookup student
-  let student = await getStudentByNim(cleanNim);
+  let student = getStudentByNim(cleanNim);
 
   // If student not found but admin provided name for quick register
   if (!student && allowAutoRegisterName && allowAutoRegisterName.trim()) {
     try {
-      student = await createStudent(cleanNim, allowAutoRegisterName.trim());
+      student = createStudent(cleanNim, allowAutoRegisterName.trim());
     } catch {
       // ignore
     }
@@ -267,13 +311,13 @@ export async function recordAttendance(
   }
 
   // 2. Check if already attended
-  const existingRows = await query<Attendance>(`
+  const checkAttStmt = db.prepare(`
     SELECT * FROM attendance
-    WHERE session_id = $1 AND nim = $2
-  `, [sessionId, cleanNim]);
+    WHERE session_id = ? AND nim = ?
+  `);
+  const existingAtt = checkAttStmt.get(sessionId, cleanNim) as Attendance | undefined;
 
-  if (existingRows.length > 0) {
-    const existingAtt = existingRows[0];
+  if (existingAtt) {
     return {
       status: "already_attended",
       message: `Mahasiswa ${existingAtt.name} (${existingAtt.nim}) sudah presensi sebelumnya.`,
@@ -287,13 +331,15 @@ export async function recordAttendance(
 
   // 3. Insert attendance
   const id = crypto.randomUUID();
-  const createdRows = await query<Attendance>(`
-    INSERT INTO attendance (id, session_id, nim, name)
-    VALUES ($1, $2, $3, $4)
-    RETURNING *
-  `, [id, sessionId, student.nim, student.name]);
+  const insertStmt = db.prepare(`
+    INSERT INTO attendance (id, session_id, nim, name, scanned_at)
+    VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
+  `);
+  insertStmt.run(id, sessionId, student.nim, student.name);
 
-  const created = createdRows[0];
+  // Fetch created
+  const getCreatedStmt = db.prepare("SELECT * FROM attendance WHERE id = ?");
+  const created = getCreatedStmt.get(id) as unknown as Attendance;
 
   return {
     status: "success",
@@ -306,8 +352,10 @@ export async function recordAttendance(
   };
 }
 
-export async function deleteAttendance(sessionId: string, nim: string): Promise<boolean> {
-  await query("DELETE FROM attendance WHERE session_id = $1 AND nim = $2", [sessionId, nim]);
+export function deleteAttendance(sessionId: string, nim: string): boolean {
+  const db = getDb();
+  const stmt = db.prepare("DELETE FROM attendance WHERE session_id = ? AND nim = ?");
+  stmt.run(sessionId, nim);
   return true;
 }
 
