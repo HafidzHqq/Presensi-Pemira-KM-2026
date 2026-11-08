@@ -1,655 +1,597 @@
 "use client";
 
-import { useEffect, useState, useRef, use } from "react";
+import React, { useEffect, useState, useRef, useCallback, use } from "react";
 import Link from "next/link";
 import {
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-  FileSpreadsheet,
-  Users,
-  Search,
-  Trash2,
-  Send,
-  UserPlus,
-  RefreshCw,
   Volume2,
   VolumeX,
   ArrowLeft,
-  Calendar,
-  CreditCard,
-  ShieldCheck,
-  Check,
-  X
+  RefreshCw,
+  FileSpreadsheet,
+  UserPlus,
+  Radio,
+  Clock,
+  Sparkles,
+  Info,
 } from "lucide-react";
 import confetti from "canvas-confetti";
-import { playSuccessSound, playWarningSound, playErrorSound } from "@/lib/sound";
+import { useAutoFocus } from "@/hooks/useAutoFocus";
+import { useAudioFeedback } from "@/hooks/useAudioFeedback";
+import {
+  ScannerInput,
+  ScanStatusBanner,
+  SessionStats,
+  LiveLog,
+} from "@/components/session";
+import type { ScanResult } from "@/components/session/ScanStatusBanner";
+import { Modal, Button, Badge } from "@/components/ui";
+import { Session, Attendance } from "@/types";
 
-interface Session {
-  id: string;
-  title: string;
-  date: string;
-  note: string | null;
-  status: "active" | "closed";
-  created_at: string;
-  total_attendance: number;
-}
-
-interface Attendance {
-  id: string;
-  session_id: string;
-  nim: string;
-  name: string;
-  scanned_at: string;
-}
-
-interface ScanFeedback {
-  type: "success" | "warning" | "error";
-  title: string;
-  nim: string;
-  name?: string;
-  timestamp: string;
-  timeString?: string;
-}
-
-export default function SessionScanPage({
-  params,
-}: {
+interface SessionPageProps {
   params: Promise<{ id: string }>;
-}) {
-  const { id: sessionId } = use(params);
+}
+
+export default function SessionWorkstationPage({ params }: SessionPageProps) {
+  const resolvedParams = use(params);
+  const sessionId = resolvedParams.id;
 
   const [session, setSession] = useState<Session | null>(null);
   const [attendances, setAttendances] = useState<Attendance[]>([]);
+  const [totalDpt, setTotalDpt] = useState<number>(0);
   const [loading, setLoading] = useState(true);
-  const [sessionError, setSessionError] = useState<string | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-
-  // Rapid NIM Input State
-  const [nimInput, setNimInput] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Quick Register Modal for Unknown NIM
-  const [unknownNimToRegister, setUnknownNimToRegister] = useState<string | null>(null);
-  const [registerStudentName, setRegisterStudentName] = useState("");
+  // Scan result state for banner
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  // Quick Registration modal state
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [registerNim, setRegisterNim] = useState("");
+  const [registerName, setRegisterName] = useState("");
   const [registering, setRegistering] = useState(false);
+  const [registerError, setRegisterError] = useState("");
 
-  // Scan feedback state
-  const [scanFeedback, setScanFeedback] = useState<ScanFeedback | null>(null);
-  const [searchAttendee, setSearchAttendee] = useState("");
+  // Delete attendance modal state
+  const [attendanceToDelete, setAttendanceToDelete] = useState<Attendance | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  // Fetch session data & attendance
-  const fetchSessionAndAttendance = async () => {
+  // Audio feedback hook
+  const { muted, toggleMute, playSuccess, playWarning, playError } = useAudioFeedback();
+
+  // Strict auto focus hook
+  const inputRef = useRef<HTMLInputElement>(null);
+  useAutoFocus({
+    inputRef,
+    isModalOpen: showRegisterModal || !!attendanceToDelete,
+  });
+
+  // Fetch session data
+  const fetchData = useCallback(async (isSilent = false) => {
+    if (!isSilent) setRefreshing(true);
     try {
       const res = await fetch(`/api/sessions/${sessionId}/attendance`);
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Gagal memuat sesi");
+      if (!res.ok) throw new Error("Gagal mengambil data sesi");
+      const json = await res.json();
+      if (json.success) {
+        setSession(json.session);
+        setAttendances(json.data || []);
+        setTotalDpt(json.totalDpt || 0);
       }
-      setSession(data.session);
-      setAttendances(data.data);
-    } catch (err: unknown) {
-      setSessionError(err instanceof Error ? err.message : "Terjadi kesalahan memuat sesi");
+    } catch (err) {
+      console.error(err);
     } finally {
       setLoading(false);
+      setRefreshing(false);
+    }
+  }, [sessionId]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Handle Scan submission
+  const handleScan = async (nim: string) => {
+    if (!nim || isSubmitting) return;
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/attendance`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nim }),
+      });
+
+      const data = await res.json();
+      const nowFormatted = new Date().toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+
+      if (data.status === "success") {
+        playSuccess();
+        confetti({
+          particleCount: 50,
+          spread: 60,
+          origin: { y: 0.8 },
+          colors: ["#991b1b", "#ea580c", "#16a34a"],
+        });
+
+        const newAttendance: Attendance = data.attendance || {
+          id: `att_${Date.now()}`,
+          session_id: sessionId,
+          nim: data.student.nim,
+          name: data.student.name,
+          scanned_at: new Date().toISOString(),
+        };
+
+        setAttendances((prev) => [newAttendance, ...prev]);
+        setHighlightedId(newAttendance.id);
+        setScanResult({
+          type: "success",
+          title: "Presensi Berhasil Diverifikasi",
+          nim: data.student.nim,
+          name: data.student.name,
+          timestamp: nowFormatted,
+        });
+      } else if (data.status === "already_attended") {
+        playWarning();
+        setScanResult({
+          type: "duplicate",
+          title: "Mahasiswa Sudah Melakukan Presensi!",
+          nim: data.student?.nim || nim,
+          name: data.student?.name,
+          firstScannedAt: data.attendance?.scanned_at,
+          message: data.message || "Telah tercatat hadir pada sesi ini sebelumnya.",
+          timestamp: nowFormatted,
+        });
+      } else if (data.status === "not_found") {
+        playError();
+        setScanResult({
+          type: "not_found",
+          title: "NIM Tidak Ditemukan di DPT",
+          nim,
+          message: data.message || "NIM belum terdaftar di basis data mahasiswa.",
+          timestamp: nowFormatted,
+        });
+      } else {
+        playError();
+        setScanResult({
+          type: "error",
+          title: "Gagal Mencatat Presensi",
+          nim,
+          message: data.error || data.message || "Terjadi kesalahan pada sistem.",
+          timestamp: nowFormatted,
+        });
+      }
+    } catch {
+      playError();
+      setScanResult({
+        type: "error",
+        title: "Koneksi Bermasalah",
+        nim,
+        message: "Gagal menghubungi server. Periksa jaringan internet workstation.",
+        timestamp: new Date().toLocaleTimeString("id-ID"),
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  useEffect(() => {
-    fetchSessionAndAttendance();
-  }, [sessionId]);
+  // Quick Register Submit
+  const handleQuickRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!registerNim.trim() || !registerName.trim() || registering) return;
 
-  // Keep input focused for rapid keystroke entry
-  useEffect(() => {
-    if (!loading && session?.status === "active") {
-      inputRef.current?.focus();
-    }
-  }, [loading, session]);
+    setRegistering(true);
+    setRegisterError("");
 
-  // Process Submitted NIM
-  const processAttendance = async (rawCode: string, autoRegisterName?: string) => {
-    const cleanNim = rawCode.trim();
-    if (!cleanNim) return;
-
-    if (session?.status === "closed") {
-      setScanFeedback({
-        type: "error",
-        title: "Sesi Ditutup",
-        nim: cleanNim,
-        timestamp: new Date().toLocaleTimeString("id-ID"),
-      });
-      if (soundEnabled) playErrorSound();
-      return;
-    }
-
-    setIsSubmitting(true);
     try {
       const res = await fetch(`/api/sessions/${sessionId}/attendance`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nim: cleanNim,
-          allowAutoRegisterName: autoRegisterName,
+          nim: registerNim.trim(),
+          allowAutoRegisterName: registerName.trim(),
         }),
       });
 
       const data = await res.json();
-
       if (data.status === "success") {
-        setScanFeedback({
-          type: "success",
-          title: "Verifikasi Berhasil & Hadir",
+        playSuccess();
+        confetti({
+          particleCount: 50,
+          spread: 60,
+          origin: { y: 0.8 },
+          colors: ["#991b1b", "#ea580c", "#16a34a"],
+        });
+
+        const newAttendance: Attendance = data.attendance || {
+          id: `att_${Date.now()}`,
+          session_id: sessionId,
           nim: data.student.nim,
           name: data.student.name,
-          timestamp: new Date().toLocaleTimeString("id-ID"),
+          scanned_at: new Date().toISOString(),
+        };
+
+        setAttendances((prev) => [newAttendance, ...prev]);
+        setTotalDpt((prev) => prev + 1);
+        setHighlightedId(newAttendance.id);
+        setScanResult({
+          type: "success",
+          title: "Registrasi & Presensi Berhasil",
+          nim: data.student.nim,
+          name: data.student.name,
+          timestamp: new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          }),
         });
 
-        if (soundEnabled) playSuccessSound();
-
-        // Confetti burst
-        try {
-          confetti({
-            particleCount: 50,
-            spread: 60,
-            origin: { y: 0.6 },
-            colors: ["#5145D8", "#10b981", "#3b82f6"],
-          });
-        } catch {}
-
-        fetchSessionAndAttendance();
-        setNimInput("");
-      } else if (data.status === "already_attended") {
-        setScanFeedback({
-          type: "warning",
-          title: "Sudah Melakukan Presensi di Aula",
-          nim: data.student?.nim || cleanNim,
-          name: data.student?.name,
-          timestamp: new Date().toLocaleTimeString("id-ID"),
-          timeString: data.attendance?.scanned_at,
-        });
-
-        if (soundEnabled) playWarningSound();
-        setNimInput("");
-      } else if (data.status === "not_found") {
-        setScanFeedback({
-          type: "error",
-          title: "NIM Tidak Terdaftar di Data Peserta",
-          nim: cleanNim,
-          timestamp: new Date().toLocaleTimeString("id-ID"),
-        });
-
-        setUnknownNimToRegister(cleanNim);
-        if (soundEnabled) playErrorSound();
+        setShowRegisterModal(false);
+        setRegisterNim("");
+        setRegisterName("");
       } else {
-        setScanFeedback({
-          type: "error",
-          title: data.message || "Gagal Verifikasi",
-          nim: cleanNim,
-          timestamp: new Date().toLocaleTimeString("id-ID"),
-        });
-        if (soundEnabled) playErrorSound();
-        setNimInput("");
+        playError();
+        setRegisterError(data.error || data.message || "Gagal mendaftarkan mahasiswa.");
       }
-    } catch {
-      setScanFeedback({
-        type: "error",
-        title: "Koneksi Bermasalah",
-        nim: cleanNim,
-        timestamp: new Date().toLocaleTimeString("id-ID"),
-      });
-      if (soundEnabled) playErrorSound();
-    } finally {
-      setIsSubmitting(false);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (nimInput.trim() && !isSubmitting) {
-      processAttendance(nimInput.trim());
-    }
-  };
-
-  // Quick Register and Record Attendance
-  const handleRegisterUnknownStudent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!unknownNimToRegister || !registerStudentName.trim() || registering) return;
-
-    setRegistering(true);
-    try {
-      await processAttendance(unknownNimToRegister, registerStudentName.trim());
-      setUnknownNimToRegister(null);
-      setRegisterStudentName("");
+    } catch (err: unknown) {
+      playError();
+      const msg = err instanceof Error ? err.message : "Kesalahan server.";
+      setRegisterError(msg);
     } finally {
       setRegistering(false);
     }
   };
 
-  // Delete Attendance (Undo)
-  const handleDeleteAttendance = async (att: Attendance) => {
-    if (!confirm(`Batalkan kehadiran peserta ${att.name} (${att.nim})?`)) return;
+  // Delete Attendance Handlers
+  const handleConfirmDelete = async () => {
+    if (!attendanceToDelete || isDeleting) return;
+    setIsDeleting(true);
 
     try {
-      const res = await fetch(`/api/sessions/${sessionId}/attendance?nim=${encodeURIComponent(att.nim)}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        fetchSessionAndAttendance();
+      const res = await fetch(
+        `/api/sessions/${sessionId}/attendance?nim=${encodeURIComponent(attendanceToDelete.nim)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setAttendances((prev) => prev.filter((a) => a.nim !== attendanceToDelete.nim));
+        setAttendanceToDelete(null);
+      } else {
+        alert(json.error || "Gagal membatalkan presensi.");
       }
     } catch {
-      alert("Gagal membatalkan kehadiran");
+      alert("Terjadi kesalahan jaringan saat menghapus.");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  const filteredAttendances = attendances.filter(
-    (a) =>
-      a.nim.toLowerCase().includes(searchAttendee.toLowerCase()) ||
-      a.name.toLowerCase().includes(searchAttendee.toLowerCase())
-  );
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F7FB] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-3 border-[#5145D8] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-500">Memuat workstation verifikasi...</p>
-        </div>
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-slate-500">
+        <RefreshCw className="w-8 h-8 animate-spin text-red-600 mb-3" />
+        <p className="font-semibold text-sm">Memuat workstation presensi...</p>
       </div>
     );
   }
 
-  if (sessionError || !session) {
+  if (!session) {
     return (
-      <div className="min-h-screen bg-[#F6F7FB] flex items-center justify-center p-4">
-        <div className="bg-white p-6 rounded-2xl max-w-md w-full text-center border border-slate-200 shadow-sm">
-          <XCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-slate-800">Sesi Tidak Ditemukan</h2>
-          <p className="text-sm text-slate-500 mt-1 mb-4">{sessionError || "Data sesi tidak tersedia."}</p>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#5145D8] text-white text-sm font-semibold rounded-xl hover:bg-indigo-700"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Kembali ke Dashboard
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+        <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm max-w-md w-full">
+          <h2 className="text-xl font-bold text-slate-800 mb-2">Sesi Tidak Ditemukan</h2>
+          <p className="text-sm text-slate-500 mb-6">
+            Sesi dengan ID tersebut tidak ada atau telah dihapus.
+          </p>
+          <Link href="/">
+            <Button variant="primary" className="w-full">
+              Kembali ke Beranda
+            </Button>
           </Link>
         </div>
       </div>
     );
   }
+
+  const isClosed = session.status === "closed";
 
   return (
-    <div className="min-h-screen bg-[#F6F7FB] flex flex-col">
-      {/* Top Navbar */}
-      <header className="bg-white border-b border-[#E7EBF2] px-6 py-4 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-            title="Kembali ke Dashboard"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-                {session.title}
-              </h1>
-              {session.status === "active" ? (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Aktif
+    <div className="min-h-screen bg-slate-100 flex flex-col">
+      {/* Top Workstation Header */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-2 -ml-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+              title="Kembali ke Manajemen Sesi"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="flex h-2.5 w-2.5 relative">
+                  {!isClosed ? (
+                    <>
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </>
+                  ) : (
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-400"></span>
+                  )}
                 </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
-                  Ditutup
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                  {session.title}
+                </h1>
+                <Badge variant={isClosed ? "default" : "success"} size="sm">
+                  {isClosed ? "Ditutup" : "Aktif"}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
+                <span className="flex items-center gap-1 font-mono">
+                  <Radio className="w-3.5 h-3.5 text-red-600" />
+                  Workstation ID: {session.id.slice(0, 8)}
                 </span>
-              )}
-            </div>
-            <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5" />
-                {session.date}
-              </span>
-              {session.note && <span>&bull; {session.note}</span>}
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  {session.date}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            title={soundEnabled ? "Nonaktifkan Suara" : "Aktifkan Suara"}
-            className={`p-2 rounded-xl border text-sm font-medium transition-colors ${
-              soundEnabled
-                ? "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                : "bg-rose-50 border-rose-200 text-rose-600"
-            }`}
-          >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4" />}
-          </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Audio Mute Toggle */}
+            <button
+              onClick={toggleMute}
+              className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-colors ${
+                muted
+                  ? "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+                  : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+              }`}
+              title={muted ? "Nyalakan Suara Feedback" : "Bisukan Suara Feedback"}
+            >
+              {muted ? (
+                <>
+                  <VolumeX className="w-4 h-4 text-amber-600" />
+                  <span className="hidden sm:inline">Suara: Bisu</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-4 h-4 text-emerald-600" />
+                  <span className="hidden sm:inline">Suara: Aktif</span>
+                </>
+              )}
+            </button>
 
-          <a
-            href={`/api/sessions/${sessionId}/attendance?format=csv`}
-            download
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl shadow-sm transition-colors"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>Unduh CSV</span>
-          </a>
+            {/* Refresh Data */}
+            <button
+              onClick={() => fetchData()}
+              disabled={refreshing}
+              className="p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-semibold flex items-center gap-2 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors disabled:opacity-50"
+              title="Sinkronisasi Ulang Data"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin text-red-600" : ""}`} />
+              <span className="hidden sm:inline">Sinkron</span>
+            </button>
+
+            {/* View Full Report */}
+            <Link href={`/session/${sessionId}/report`}>
+              <Button variant="secondary" size="sm" className="gap-1.5">
+                <FileSpreadsheet className="w-4 h-4 text-slate-600" />
+                <span className="hidden sm:inline">Laporan Sesi</span>
+              </Button>
+            </Link>
+
+            {/* Quick Register Student Modal trigger */}
+            {!isClosed && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setRegisterNim("");
+                  setRegisterName("");
+                  setRegisterError("");
+                  setShowRegisterModal(true);
+                }}
+                className="gap-1.5"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span className="hidden sm:inline">Daftar Manual</span>
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Rapid NIM Entry & Visual Feedback (7 cols) */}
-          <div className="lg:col-span-7 space-y-5">
-            {/* Rapid NIM Input Card */}
-            <div className="bg-white rounded-2xl p-6 border border-[#E7EBF2] shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#EFEDFF] text-[#5145D8] flex items-center justify-center font-bold">
-                    <CreditCard className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-slate-900">Presensi Cepat Peserta Debat</h2>
-                    <p className="text-xs text-slate-500">Ketik NIM atau masukkan nomor mahasiswa</p>
-                  </div>
-                </div>
-                <div className="px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full text-[11px] font-semibold border border-emerald-100 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Mode Cepat Aktif
-                </div>
-              </div>
+      {/* Workstation Body */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Scanner Station & Status Banner (Span 7) */}
+        <section className="lg:col-span-7 flex flex-col gap-5">
+          {/* Scan Status Banner */}
+          <ScanStatusBanner
+            result={scanResult}
+            onDismiss={() => setScanResult(null)}
+            onQuickRegister={(nim) => {
+              setRegisterNim(nim);
+              setRegisterName("");
+              setRegisterError("");
+              setShowRegisterModal(true);
+            }}
+          />
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Nomor Induk Mahasiswa (NIM)
-                  </label>
-                  <div className="relative">
-                    <input
-                      ref={inputRef}
-                      type="text"
-                      value={nimInput}
-                      onChange={(e) => setNimInput(e.target.value)}
-                      placeholder="Ketik NIM lalu tekan Enter (Contoh: 123140018)..."
-                      disabled={isSubmitting || session.status === "closed"}
-                      className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl text-xl font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#5145D8] focus:border-[#5145D8] focus:bg-white transition-all shadow-inner"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!nimInput.trim() || isSubmitting || session.status === "closed"}
-                      className="absolute right-3 top-2.5 bottom-2.5 px-5 bg-[#5145D8] hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm rounded-xl transition-all disabled:opacity-50 flex items-center gap-2 shadow-md shadow-indigo-500/20"
-                    >
-                      {isSubmitting ? (
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>
-                          <Send className="w-4 h-4" />
-                          <span>Verifikasi</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-                  <span>Tips: Tekan tombol <strong>Enter</strong> untuk verifikasi instan.</span>
-                  <span>Input selalu otomatis fokus.</span>
-                </div>
-              </form>
-            </div>
-
-            {/* Scan Feedback Banner */}
-            {scanFeedback && (
-              <div
-                className={`p-6 rounded-2xl border shadow-lg transition-all animate-in fade-in zoom-in-95 duration-200 ${
-                  scanFeedback.type === "success"
-                    ? "bg-emerald-600 text-white border-emerald-700 shadow-emerald-600/20"
-                    : scanFeedback.type === "warning"
-                    ? "bg-amber-400 text-slate-950 border-amber-500 shadow-amber-400/20"
-                    : "bg-rose-600 text-white border-rose-700 shadow-rose-600/20"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    <div
-                      className={`p-3 rounded-2xl shrink-0 ${
-                        scanFeedback.type === "success"
-                          ? "bg-emerald-700/60"
-                          : scanFeedback.type === "warning"
-                          ? "bg-amber-500/50"
-                          : "bg-rose-700/60"
-                      }`}
-                    >
-                      {scanFeedback.type === "success" && <CheckCircle2 className="w-8 h-8" />}
-                      {scanFeedback.type === "warning" && <AlertTriangle className="w-8 h-8" />}
-                      {scanFeedback.type === "error" && <XCircle className="w-8 h-8" />}
-                    </div>
-
-                    <div>
-                      <div className="text-xs uppercase font-extrabold tracking-wider opacity-90">
-                        {scanFeedback.title}
-                      </div>
-                      {scanFeedback.name && (
-                        <h2 className="text-2xl font-black tracking-tight mt-1">
-                          {scanFeedback.name}
-                        </h2>
-                      )}
-                      <div className="text-base font-mono font-bold mt-1 opacity-95">
-                        NIM: {scanFeedback.nim}
-                      </div>
-
-                      {scanFeedback.timeString && (
-                        <div className="text-xs opacity-90 mt-1">
-                          Tercatat pada: {scanFeedback.timeString}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <span className="text-xs font-mono opacity-80 shrink-0">
-                    {scanFeedback.timestamp}
-                  </span>
-                </div>
-
-                {/* Quick Register button if unknown */}
-                {scanFeedback.type === "error" && unknownNimToRegister && (
-                  <div className="mt-4 pt-3 border-t border-rose-500/50 flex items-center justify-between">
-                    <p className="text-xs opacity-90">Peserta belum ada di daftar data mahasiswa.</p>
-                    <button
-                      onClick={() => setUnknownNimToRegister(scanFeedback.nim)}
-                      className="px-4 py-1.5 bg-white text-rose-700 hover:bg-rose-50 text-xs font-bold rounded-lg shadow-sm"
-                    >
-                      + Tambah ke Peserta &amp; Hadir
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Privacy and Verification Rules */}
-            <div className="p-4 bg-white rounded-2xl border border-[#E7EBF2] shadow-sm flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-600 space-y-1">
-                <p className="font-bold text-slate-800">Tata Tertib &amp; Akses Masuk Debat Publik</p>
-                <p>
-                  Sistem memverifikasi identitas mahasiswa untuk memastikan kuota aula terpenuhi secara tertib dan presensi kehadiran tercatat akurat.
+          {/* Scanner Input Box */}
+          <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-red-600" />
+                  Terminal Pindai Barcode
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Arahkan scanner barcode ke KTM atau masukkan NIM mahasiswa secara langsung.
                 </p>
               </div>
             </div>
-          </div>
 
-          {/* Right Column: Attendance Records (5 cols) */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E7EBF2] shadow-sm flex flex-col h-[650px] overflow-hidden">
-            {/* Header & Counter */}
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <ScannerInput
+              onSubmit={handleScan}
+              isSubmitting={isSubmitting}
+              disabled={isClosed}
+              inputRef={inputRef}
+              placeholder={
+                isClosed
+                  ? "Sesi telah ditutup, pemindaian dinonaktifkan."
+                  : "Ketik NIM atau Pindai Barcode KTM..."
+              }
+            />
+
+            {/* Workstation tips */}
+            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 text-xs text-slate-600">
+              <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
               <div>
-                <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#5145D8]" />
-                  <span>Daftar Peserta Hadir</span>
-                </h3>
-                <p className="text-[11px] text-slate-400">Tersinkronisasi otomatis dengan SQLite</p>
+                <span className="font-semibold text-slate-700">Mode Kerja Cepat:</span> Sistem
+                otomatis menjaga fokus pada input scanner. Pemindaian berturut-turut akan
+                diantrikan dan diproses secara berurutan tanpa jeda manual.
               </div>
-
-              <div className="px-3 py-1 bg-[#EFEDFF] rounded-full text-[#5145D8] font-bold text-xs flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>{attendances.length} Peserta</span>
-              </div>
-            </div>
-
-            {/* Search Attendee */}
-            <div className="p-3 border-b border-slate-100">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  value={searchAttendee}
-                  onChange={(e) => setSearchAttendee(e.target.value)}
-                  placeholder="Cari nama atau NIM..."
-                  className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#5145D8]"
-                />
-              </div>
-            </div>
-
-            {/* Scrollable Attendees List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2">
-              {filteredAttendances.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center p-6 text-center text-slate-400">
-                  <Users className="w-10 h-10 text-slate-200 mb-2" />
-                  <p className="text-xs font-semibold text-slate-600">
-                    {searchAttendee ? "Tidak ada hasil pencarian" : "Belum ada peserta yang hadir"}
-                  </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {searchAttendee
-                      ? "Coba gunakan kata kunci NIM atau Nama lain"
-                      : "Ketik NIM peserta pada kolom di sebelah kiri"}
-                  </p>
-                </div>
-              ) : (
-                filteredAttendances.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className="p-3 hover:bg-slate-50 rounded-xl transition-colors flex items-center justify-between group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-6 h-6 rounded-full bg-[#EFEDFF] text-[#5145D8] flex items-center justify-center text-[10px] font-bold">
-                        {filteredAttendances.length - idx}
-                      </span>
-                      <div>
-                        <div className="text-xs font-bold text-slate-800">{item.name}</div>
-                        <div className="text-[11px] font-mono text-[#5145D8] font-semibold">{item.nim}</div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        {item.scanned_at ? item.scanned_at.slice(11, 16) : ""}
-                      </span>
-
-                      {session.status === "active" && (
-                        <button
-                          onClick={() => handleDeleteAttendance(item)}
-                          title="Batalkan Kehadiran"
-                          className="p-1 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Footer summary */}
-            <div className="p-3 bg-slate-50 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
-              <span>Total Peserta Hadir: <strong className="text-slate-800">{attendances.length}</strong></span>
-              <a
-                href={`/api/sessions/${sessionId}/attendance?format=csv`}
-                download
-                className="text-[#5145D8] hover:underline font-semibold"
-              >
-                Unduh Rekap CSV &rarr;
-              </a>
             </div>
           </div>
-        </div>
+        </section>
+
+        {/* Right Column: Stats & Live Logs (Span 5) */}
+        <section className="lg:col-span-5 flex flex-col gap-5">
+          {/* Session Attendance Stats */}
+          <SessionStats
+            totalAttendance={attendances.length}
+            totalDpt={totalDpt}
+            status={session.status}
+          />
+
+          {/* 10 Most Recent Scans Live Log */}
+          <LiveLog
+            attendances={attendances}
+            canDelete={!isClosed}
+            onDeleteAttendance={(att) => setAttendanceToDelete(att)}
+            highlightedId={highlightedId}
+          />
+        </section>
       </main>
 
-      {/* QUICK REGISTER MODAL FOR UNKNOWN NIM */}
-      {unknownNimToRegister && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2.5 text-[#5145D8]">
-                <UserPlus className="w-5 h-5" />
-                <h3 className="text-base font-bold text-slate-900">Daftarkan Peserta Baru</h3>
-              </div>
-              <button
-                onClick={() => setUnknownNimToRegister(null)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {/* Quick Register Modal */}
+      <Modal
+        isOpen={showRegisterModal}
+        onClose={() => {
+          if (!registering) setShowRegisterModal(false);
+        }}
+        title="Registrasi Cepat Mahasiswa"
+        description="NIM belum terdaftar di DPT. Masukkan nama lengkap untuk mendaftarkan mahasiswa ke master data sekaligus memverifikasi kehadiran pada sesi ini."
+      >
+        <form
+          onSubmit={handleQuickRegister}
+          className="space-y-4 pt-2"
+          data-no-autofocus="true"
+        >
+          {registerError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+              {registerError}
             </div>
-            <p className="text-xs text-slate-500 mb-4">
-              NIM <strong className="font-mono text-[#5145D8]">{unknownNimToRegister}</strong> belum tercatat di data peserta. Masukkan nama lengkap untuk mendaftarkannya sebagai peserta debat dan langsung mencatat kehadirannya.
-            </p>
+          )}
 
-            <form onSubmit={handleRegisterUnknownStudent} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nomor Induk Mahasiswa (NIM)
-                </label>
-                <input
-                  type="text"
-                  value={unknownNimToRegister}
-                  readOnly
-                  className="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono text-slate-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nama Lengkap Mahasiswa
-                </label>
-                <input
-                  type="text"
-                  value={registerStudentName}
-                  onChange={(e) => setRegisterStudentName(e.target.value)}
-                  placeholder="Contoh: Rian Anggara"
-                  required
-                  autoFocus
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#5145D8] focus:bg-white"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUnknownNimToRegister(null);
-                    setRegisterStudentName("");
-                  }}
-                  className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={!registerStudentName.trim() || registering}
-                  className="px-4 py-2 bg-[#5145D8] hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {registering ? "Menyimpan..." : "Daftarkan & Hadir"}
-                </button>
-              </div>
-            </form>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Nomor Induk Mahasiswa (NIM)
+            </label>
+            <input
+              type="text"
+              required
+              value={registerNim}
+              onChange={(e) => setRegisterNim(e.target.value)}
+              placeholder="Contoh: 121140001"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+              data-no-autofocus="true"
+            />
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Nama Lengkap Mahasiswa
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              value={registerName}
+              onChange={(e) => setRegisterName(e.target.value)}
+              placeholder="Masukkan nama lengkap sesuai KTM..."
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+              data-no-autofocus="true"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={registering}
+              onClick={() => setShowRegisterModal(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={registering || !registerNim.trim() || !registerName.trim()}
+            >
+              {registering ? "Menyimpan..." : "Daftarkan & Hadir"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete / Cancel Attendance Modal */}
+      <Modal
+        isOpen={!!attendanceToDelete}
+        onClose={() => {
+          if (!isDeleting) setAttendanceToDelete(null);
+        }}
+        title="Batalkan Kehadiran Mahasiswa"
+        description="Apakah Anda yakin ingin membatalkan status presensi mahasiswa ini dari sesi?"
+      >
+        {attendanceToDelete && (
+          <div className="space-y-4 pt-2">
+            <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl space-y-1 text-sm">
+              <div className="text-xs text-slate-500">Mahasiswa:</div>
+              <div className="font-bold text-slate-900">{attendanceToDelete.name}</div>
+              <div className="font-mono text-xs text-slate-600">NIM: {attendanceToDelete.nim}</div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isDeleting}
+                onClick={() => setAttendanceToDelete(null)}
+              >
+                Kembali
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+              >
+                {isDeleting ? "Menghapus..." : "Batalkan Presensi"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

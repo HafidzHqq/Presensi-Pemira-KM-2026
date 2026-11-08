@@ -45,11 +45,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Redirect legacy subpages to simple dashboard
-  if (pathname.startsWith("/students") || pathname.startsWith("/session/")) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
   // For protected API endpoints
   if (pathname.startsWith("/api/")) {
     if (!isAuthenticated) {

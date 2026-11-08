@@ -1,23 +1,18 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useEffect, useState, useCallback, use } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import {
   FileSpreadsheet,
   Download,
   Printer,
   ArrowLeft,
   Calendar,
-  Users,
-  CheckCircle2,
-  XCircle,
   Search,
-  Clock,
-  Percent,
   UserCheck
 } from "lucide-react";
 import Papa from "papaparse";
+import { ReportSummary, ReportTable, ReportItem } from "@/components/report";
 
 interface Session {
   id: string;
@@ -58,7 +53,7 @@ export default function SessionReportPage({
   const [activeTab, setActiveTab] = useState<"present" | "absent" | "all">("present");
   const [search, setSearch] = useState("");
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [resAtt, resStudents] = await Promise.all([
@@ -81,11 +76,11 @@ export default function SessionReportPage({
     } finally {
       setLoading(false);
     }
-  };
+  }, [sessionId]);
 
   useEffect(() => {
     fetchData();
-  }, [sessionId]);
+  }, [fetchData]);
 
   // Set of NIMs who attended
   const attendedNims = new Set(attendances.map((a) => a.nim));
@@ -150,10 +145,9 @@ export default function SessionReportPage({
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col">
-        <Navbar />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
-            <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <div className="w-8 h-8 border-3 border-red-700 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
             <p className="text-sm text-slate-500">Memuat laporan rekap...</p>
           </div>
         </div>
@@ -164,13 +158,12 @@ export default function SessionReportPage({
   if (!session) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col">
-        <Navbar />
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="bg-white p-6 rounded-2xl max-w-md w-full text-center border border-slate-200">
             <h2 className="text-lg font-bold text-slate-800">Sesi tidak ditemukan</h2>
             <Link
               href="/"
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-red-700 hover:bg-red-800 text-white rounded-xl text-sm font-semibold transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> Kembali
             </Link>
@@ -186,7 +179,7 @@ export default function SessionReportPage({
       : 0;
 
   // Filter list by tab & search
-  let displayList: { nim: string; name: string; isPresent: boolean; scanned_at?: string }[] = [];
+  let displayList: ReportItem[] = [];
 
   if (activeTab === "present") {
     displayList = attendances.map((a) => ({
@@ -222,28 +215,23 @@ export default function SessionReportPage({
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col print:bg-white">
-      {/* Hide navbar on print */}
-      <div className="print:hidden">
-        <Navbar />
-      </div>
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Navigation & Actions Top Bar */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 print:p-0 print:max-w-none">
+        {/* Navigation & Actions Top Bar (Hidden on Print) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 print:hidden">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 shadow-sm"
-              title="Dashboard"
+              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs"
+              title="Kembali ke Dashboard"
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                Rekap Kehadiran Debat Publik
+                Rekap Kehadiran Pemira KM ITERA
               </h1>
               <p className="text-xs text-slate-500">
-                Laporan kehadiran resmi peserta Debat Terbuka KM ITERA
+                Laporan kehadiran resmi dan rekapitulasi data pemilih
               </p>
             </div>
           </div>
@@ -252,7 +240,7 @@ export default function SessionReportPage({
             {session.status === "active" && (
               <Link
                 href={`/session/${sessionId}`}
-                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#5145D8] hover:bg-[#4338CA] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-3.5 py-2 bg-red-700 hover:bg-red-800 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition-colors"
               >
                 <UserCheck className="w-4 h-4" />
                 <span>Buka Meja Presensi</span>
@@ -260,24 +248,27 @@ export default function SessionReportPage({
             )}
 
             <button
+              type="button"
               onClick={handleExportPresentCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors"
             >
               <Download className="w-4 h-4 text-emerald-600" />
               <span>Ekspor CSV (Hadir)</span>
             </button>
 
             <button
+              type="button"
               onClick={handleExportFullCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4 text-blue-600" />
+              <FileSpreadsheet className="w-4 h-4 text-red-700" />
               <span>Ekspor Lengkap CSV</span>
             </button>
 
             <button
+              type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-colors"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak / PDF</span>
@@ -286,93 +277,85 @@ export default function SessionReportPage({
         </div>
 
         {/* Official Header for Print & Display */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-sm mb-6 print:border-none print:shadow-none print:p-0">
-          <div className="border-b border-slate-200 pb-6 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-xs mb-6 print:border-none print:shadow-none print:p-0 print:mb-4">
+          <div className="border-b border-slate-200 print:border-slate-400 pb-5 mb-5 print:pb-3 print:mb-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#5145D8]">
-                  BERITA ACARA KEHADIRAN DEBAT
+                <span className="text-xs font-bold uppercase tracking-wider text-red-700 print:text-black">
+                  BERITA ACARA &amp; REKAPITULASI KEHADIRAN PEMIRA
                 </span>
-                <h2 className="text-2xl font-bold text-slate-900 mt-1">{session.title}</h2>
+                <h2 className="text-2xl font-bold text-slate-900 print:text-black mt-1">
+                  {session.title}
+                </h2>
               </div>
               <div>
                 {session.status === "active" ? (
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 print:bg-white print:text-black print:border-slate-400">
                     Sesi Aktif
                   </span>
                 ) : (
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 print:bg-white print:text-black print:border-slate-400">
                     Sesi Ditutup
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 text-xs text-slate-600">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-xs text-slate-600 print:text-black">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-slate-400" />
-                <span>Tanggal: <strong>{session.date}</strong></span>
+                <Calendar className="w-4 h-4 text-slate-400 print:hidden" />
+                <span>
+                  Tanggal Pelaksanaan: <strong>{session.date}</strong>
+                </span>
               </div>
               {session.note && (
-                <div className="sm:col-span-2 text-slate-500 italic">
+                <div className="sm:col-span-2 text-slate-500 print:text-slate-700 italic">
                   Catatan: {session.note}
                 </div>
               )}
             </div>
           </div>
 
-          {/* Statistics Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">Peserta Hadir</span>
-              <div className="text-2xl font-bold text-emerald-600 mt-1">{attendances.length}</div>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">Belum Hadir</span>
-              <div className="text-2xl font-bold text-rose-600 mt-1">{absentStudents.length}</div>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">Target Terdaftar</span>
-              <div className="text-2xl font-bold text-slate-800 mt-1">{allStudents.length}</div>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase">Tingkat Kehadiran</span>
-              <div className="text-2xl font-bold text-[#5145D8] mt-1">{attendancePercentage}%</div>
-            </div>
-          </div>
+          {/* Statistics Summary Cards Extracted Component */}
+          <ReportSummary
+            attendedCount={attendances.length}
+            absentCount={absentStudents.length}
+            totalCount={allStudents.length}
+            attendancePercentage={attendancePercentage}
+          />
         </div>
 
         {/* Tab & Search Controls (Hidden on Print) */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
           <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl w-full sm:w-auto">
             <button
+              type="button"
               onClick={() => setActiveTab("present")}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "present"
-                  ? "bg-white text-indigo-700 shadow-sm"
+                  ? "bg-white text-red-700 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Hadir ({attendances.length})
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("absent")}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "absent"
-                  ? "bg-white text-rose-700 shadow-sm"
+                  ? "bg-white text-rose-700 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Belum Hadir ({absentStudents.length})
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("all")}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "all"
-                  ? "bg-white text-slate-800 shadow-sm"
+                  ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -387,72 +370,35 @@ export default function SessionReportPage({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari NIM atau Nama..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-red-600"
             />
           </div>
         </div>
 
-        {/* Table Content */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden print:border-none print:shadow-none">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500 tracking-wider">
-                <tr>
-                  <th className="px-6 py-3.5 w-16">No</th>
-                  <th className="px-6 py-3.5">NIM Peserta</th>
-                  <th className="px-6 py-3.5">Nama Lengkap</th>
-                  <th className="px-6 py-3.5">Status Kehadiran</th>
-                  <th className="px-6 py-3.5 text-right">Waktu Registrasi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredList.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
-                      Tidak ada data yang sesuai.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredList.map((item, idx) => (
-                    <tr key={item.nim} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-6 py-3.5 text-xs text-slate-400 font-medium">{idx + 1}</td>
-                      <td className="px-6 py-3.5 font-mono font-bold text-[#5145D8]">{item.nim}</td>
-                      <td className="px-6 py-3.5 font-medium text-slate-800">{item.name}</td>
-                      <td className="px-6 py-3.5">
-                        {item.isPresent ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                            Hadir
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
-                            <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                            Tidak Hadir
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-3.5 text-right font-mono text-xs text-slate-500">
-                        {item.scanned_at || "-"}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+        {/* Report Table Extracted Component */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden print:border print:border-slate-300 print:shadow-none print:rounded-none">
+          <ReportTable items={filteredList} />
         </div>
 
-        {/* Print Footer */}
-        <div className="hidden print:block mt-12 pt-6 border-t border-slate-300 text-xs text-slate-600">
+        {/* Print Footer with Signature Block */}
+        <div className="hidden print:block mt-8 pt-4 border-t border-slate-400 text-xs text-black">
           <div className="flex justify-between items-end">
             <div>
-              <p>Dicetak pada: {new Date().toLocaleString("id-ID")}</p>
-              <p className="mt-1">Debat Publik KM ITERA 2026 - Presensi &amp; Verifikasi Peserta</p>
+              <p className="font-semibold">Pemira KM ITERA 2026</p>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                Dokumen Berita Acara &amp; Rekapitulasi Presensi Resmi
+              </p>
+              <p className="text-[10px] text-slate-500 mt-2">
+                Dicetak pada: {new Date().toLocaleString("id-ID")}
+              </p>
             </div>
             <div className="text-center w-56">
-              <p>Ketua Pelaksana / Panitia Debat,</p>
+              <p className="font-semibold">Panitia Pelaksana PEMIRA,</p>
               <div className="h-16" />
-              <p className="font-bold border-t border-slate-400 pt-1">( ........................................ )</p>
+              <p className="font-bold border-t border-slate-400 pt-1">
+                ( ........................................ )
+              </p>
+              <p className="text-[10px] text-slate-500">NIM: ....................................</p>
             </div>
           </div>
         </div>

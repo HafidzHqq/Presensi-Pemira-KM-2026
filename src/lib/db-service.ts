@@ -111,6 +111,13 @@ export function deleteStudent(id: string): boolean {
   return true;
 }
 
+export function getStudentsCount(): number {
+  const db = getDb();
+  const stmt = db.prepare("SELECT COUNT(*) as count FROM students");
+  const res = stmt.get() as { count: number } | undefined;
+  return res?.count || 0;
+}
+
 export function importStudents(records: { nim: string; name: string }[]): {
   inserted: number;
   updated: number;

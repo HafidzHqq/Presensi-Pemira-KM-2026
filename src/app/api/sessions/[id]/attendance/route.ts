@@ -3,7 +3,8 @@ import {
   listAttendanceBySession,
   recordAttendance,
   deleteAttendance,
-  getSessionById
+  getSessionById,
+  getStudentsCount
 } from "@/lib/db-service";
 
 export async function GET(
@@ -39,6 +40,7 @@ export async function GET(
       session,
       data: attendance,
       total: attendance.length,
+      totalDpt: getStudentsCount(),
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal mengambil daftar kehadiran";
