@@ -11,10 +11,12 @@ const COOKIE_NAME = "presensi_admin_token";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow static files, api auth, public image
+  // Allow static files, api auth, public image, and public monitor screen
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api/auth/login") ||
+    pathname.startsWith("/monitor") ||
+    pathname.startsWith("/api/monitor") ||
     pathname.startsWith("/favicon.ico") ||
     pathname.endsWith(".png") ||
     pathname.endsWith(".jpg") ||
@@ -41,6 +43,11 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL("/", request.url));
     }
     return NextResponse.next();
+  }
+
+  // Redirect legacy subpages to simple dashboard
+  if (pathname.startsWith("/students") || pathname.startsWith("/session/")) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   // For protected API endpoints

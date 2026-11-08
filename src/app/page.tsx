@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Users,
   CheckCircle2,
@@ -17,7 +16,19 @@ import {
   Check,
   ShieldCheck,
   ChevronRight,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Tv,
+  ScanLine,
+  Volume2,
+  VolumeX,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  UserPlus,
+  ExternalLink,
+  Layers,
+  Sparkles
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { playSuccessSound, playWarningSound, playErrorSound } from "@/lib/sound";
@@ -31,1724 +42,1218 @@ interface SessionInfo {
   total_attendance: number;
 }
 
-interface DashboardMetrics {
-  totalDpt: number;
-  votedCount: number;
-  verifiedCount: number;
-  unverifiedCount: number;
-  verifiedNotVoted: number;
-  participationRate: number;
+interface AttendanceRecord {
+  id: string;
+  session_id: string;
+  nim: string;
+  name: string;
+  scanned_at: string;
 }
 
-interface AngkatanStat {
-  label: string;
-  year: string;
-  count: number;
-  total: number;
-  percentage: number;
-}
-
-interface HourlyPoint {
-  hour: string;
-  count: number;
-  cumulative: number;
-}
-
-interface VerificationRow {
+interface StudentRecord {
   id: string;
   nim: string;
   name: string;
-  prodi: string;
-  time: string;
-  status: "Menunggu" | "Perlu perbaikan" | "Terverifikasi";
-  isAttended: boolean;
+  created_at: string;
 }
 
-interface AdminProfile {
-  id: string;
-  name: string;
-  email: string;
+function getProdiFromNim(nim: string): string {
+  const clean = (nim || "").trim();
+  if (clean.length >= 5 && clean.startsWith("1")) {
+    const code = clean.substring(3, 5);
+    const prodiMap: Record<string, string> = {
+      "14": "Teknik Informatika",
+      "12": "Teknik Geofisika",
+      "25": "Teknik Lingkungan",
+      "16": "Matematika",
+      "11": "Teknik Sipil",
+      "13": "Teknik Elektro",
+      "15": "Teknik Geomatika",
+      "17": "Fisika",
+      "18": "Kimia",
+      "19": "Biologi",
+      "21": "Teknik Kimia",
+      "22": "Teknik Industri",
+      "23": "PWK",
+      "24": "Arsitektur",
+      "26": "Teknik Kelautan",
+      "27": "DKV",
+      "28": "Sains Aktuaria",
+      "29": "Rekayasa Kehutanan",
+      "30": "Teknik Biomedis",
+      "31": "Rekayasa Instrumentasi",
+      "32": "Teknik Perminyakan",
+      "33": "Sains Data",
+    };
+    if (prodiMap[code]) return prodiMap[code];
+  }
+  return "Teknik & Sains";
 }
 
-export default function DebatPublikDashboard() {
-  const router = useRouter();
+function getAngkatanFromNim(nim: string): string {
+  const clean = (nim || "").trim();
+  if (clean.startsWith("1") && clean.length >= 3) {
+    return "20" + clean.substring(1, 3);
+  }
+  return "-";
+}
 
-  // State
+export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
-  const [metrics, setMetrics] = useState<DashboardMetrics>({
-    totalDpt: 4800,
-    votedCount: 3120,
-    verifiedCount: 4560,
-    unverifiedCount: 240,
-    verifiedNotVoted: 1440,
-    participationRate: 65,
-  });
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // Sessions
+  const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [currentSession, setCurrentSession] = useState<SessionInfo | null>(null);
-  const [allSessions, setAllSessions] = useState<SessionInfo[]>([]);
-  const [angkatanStats, setAngkatanStats] = useState<AngkatanStat[]>([
-    { label: "Angkatan 2022", year: "2022", count: 840, total: 1200, percentage: 70 },
-    { label: "Angkatan 2023", year: "2023", count: 816, total: 1200, percentage: 68 },
-    { label: "Angkatan 2024", year: "2024", count: 768, total: 1200, percentage: 64 },
-    { label: "Angkatan 2025", year: "2025", count: 696, total: 1200, percentage: 58 },
-  ]);
-  const [hourlyPoints, setHourlyPoints] = useState<HourlyPoint[]>([
-    { hour: "08.00", count: 200, cumulative: 200 },
-    { hour: "09.00", count: 500, cumulative: 700 },
-    { hour: "10.00", count: 800, cumulative: 1500 },
-    { hour: "11.00", count: 700, cumulative: 2200 },
-    { hour: "12.00", count: 400, cumulative: 2600 },
-    { hour: "13.00", count: 320, cumulative: 2920 },
-    { hour: "14.00", count: 200, cumulative: 3120 },
-  ]);
-  const [verificationRows, setVerificationRows] = useState<VerificationRow[]>([
-    {
-      id: "1",
-      nim: "123140018",
-      name: "Nadia Putri",
-      prodi: "Teknik Informatika",
-      time: "13.58 WIB",
-      status: "Menunggu",
-      isAttended: false,
-    },
-    {
-      id: "2",
-      nim: "122120045",
-      name: "Rizky Pratama",
-      prodi: "Teknik Geofisika",
-      time: "13.55 WIB",
-      status: "Menunggu",
-      isAttended: false,
-    },
-    {
-      id: "3",
-      nim: "124250032",
-      name: "Aulia Rahma",
-      prodi: "Teknik Lingkungan",
-      time: "13.52 WIB",
-      status: "Perlu perbaikan",
-      isAttended: false,
-    },
-    {
-      id: "4",
-      nim: "125160024",
-      name: "Dimas Saputra",
-      prodi: "Matematika",
-      time: "13.49 WIB",
-      status: "Menunggu",
-      isAttended: false,
-    },
-  ]);
-  const [admin, setAdmin] = useState<AdminProfile | null>(null);
 
-  // Modals & Popups
-  const [selectedStudentForReview, setSelectedStudentForReview] = useState<VerificationRow | null>(null);
-  const [selectedStudentForKtm, setSelectedStudentForKtm] = useState<VerificationRow | null>(null);
-  const [isQuickVerifyOpen, setIsQuickVerifyOpen] = useState(false);
-  const [quickNim, setQuickNim] = useState("");
-  const [verifyLoading, setVerifyLoading] = useState(false);
-  const [toastMessage, setToastMessage] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [sessionDropdownOpen, setSessionDropdownOpen] = useState(false);
+  // Stats
+  const [totalDpt, setTotalDpt] = useState(0);
+  const [attendances, setAttendances] = useState<AttendanceRecord[]>([]);
 
-  // Fetch data from backend
-  const fetchDashboardData = async (sessId?: string) => {
+  // Barcode / Scanner input
+  const [scanNim, setScanNim] = useState("");
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanResult, setScanResult] = useState<{
+    status: "success" | "already" | "not_found" | "error";
+    message: string;
+    student?: { nim: string; name: string };
+    timestamp?: string;
+  } | null>(null);
+
+  // Quick Register inline when not found
+  const [unregisteredNim, setUnregisteredNim] = useState("");
+  const [unregisteredName, setUnregisteredName] = useState("");
+
+  // Tabs
+  const [activeTab, setActiveTab] = useState<"attendance" | "students" | "sessions">("attendance");
+
+  // Search & Filter
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Students Master Data
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
+
+  // Modals
+  const [showAddStudentModal, setShowAddStudentModal] = useState(false);
+  const [newNim, setNewNim] = useState("");
+  const [newName, setNewName] = useState("");
+  const [addStudentLoading, setAddStudentLoading] = useState(false);
+
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importLoading, setImportLoading] = useState(false);
+
+  const [showNewSessionModal, setShowNewSessionModal] = useState(false);
+  const [sessionTitle, setSessionTitle] = useState("");
+  const [sessionDate, setSessionDate] = useState(new Date().toISOString().split("T")[0]);
+  const [sessionNote, setSessionNote] = useState("");
+
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Load Sessions and Stats
+  const loadDashboardData = async (targetSessionId?: string) => {
     try {
       setLoading(true);
-      const url = sessId ? `/api/dashboard/stats?sessionId=${sessId}` : "/api/dashboard/stats";
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Gagal memuat statistik");
-      const data = await res.json();
+      const res = await fetch("/api/dashboard/stats" + (targetSessionId ? `?sessionId=${targetSessionId}` : ""));
+      const json = await res.json();
 
-      if (data.success) {
-        if (data.metrics) {
-          setMetrics(data.metrics);
-        }
-        if (data.currentSession) {
-          setCurrentSession(data.currentSession);
-        }
-        if (data.allSessions) {
-          setAllSessions(data.allSessions);
-        }
-        if (data.angkatanStats && data.angkatanStats.length > 0) {
-          setAngkatanStats(data.angkatanStats);
-        }
-        if (data.hourlyParticipation && data.hourlyParticipation.length > 0) {
-          setHourlyPoints(data.hourlyParticipation);
-        }
-        if (data.recentVerifications && data.recentVerifications.length > 0) {
-          setVerificationRows(data.recentVerifications);
-        }
+      if (json.sessions) {
+        setSessions(json.sessions);
+      }
+      if (json.currentSession) {
+        setCurrentSession(json.currentSession);
+      }
+      if (json.metrics?.totalDpt !== undefined) {
+        setTotalDpt(json.metrics.totalDpt);
+      }
+      if (json.attendances) {
+        setAttendances(json.attendances);
       }
     } catch (err) {
-      console.error("Dashboard load error:", err);
+      console.error("Gagal memuat data dashboard:", err);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchDashboardData();
+  // Load master students
+  const loadStudents = async () => {
+    try {
+      setLoadingStudents(true);
+      const res = await fetch("/api/students");
+      const json = await res.json();
+      if (json.success && json.data) {
+        setStudents(json.data);
+      }
+    } catch (err) {
+      console.error("Gagal memuat mahasiswa:", err);
+    } finally {
+      setLoadingStudents(false);
+    }
+  };
 
-    // Fetch Admin Info
-    fetch("/api/auth/me")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.authenticated && data.admin) {
-          setAdmin(data.admin);
-        }
-      })
-      .catch(() => {});
+  useEffect(() => {
+    loadDashboardData();
   }, []);
 
-  const showToast = (type: "success" | "error" | "info", text: string) => {
-    setToastMessage({ type, text });
-    setTimeout(() => setToastMessage(null), 4000);
-  };
-
-  const handleLogout = async () => {
-    if (!confirm("Keluar dari panel dashboard panitia?")) return;
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
-    } catch {
-      router.push("/login");
+  useEffect(() => {
+    if (activeTab === "students" && students.length === 0) {
+      loadStudents();
     }
-  };
+  }, [activeTab]);
 
-  // Perform quick verification / attendance
-  const executeVerify = async (nim: string, studentName?: string) => {
+  // Keep input focused for continuous barcode scanning
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [currentSession, scanResult]);
+
+  // Handle Scan / Submit NIM
+  const handleScanSubmit = async (e?: React.FormEvent, nimToUse?: string, autoName?: string) => {
+    if (e) e.preventDefault();
+    const nimVal = (nimToUse || scanNim).trim();
+    if (!nimVal) return;
+
     if (!currentSession) {
-      showToast("error", "Tidak ada sesi acara debat yang aktif.");
+      alert("Pilih atau buat sesi presensi terlebih dahulu.");
       return;
     }
-    setVerifyLoading(true);
+
+    setScanLoading(true);
+    setScanResult(null);
+
     try {
       const res = await fetch(`/api/sessions/${currentSession.id}/attendance`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nim, allowAutoRegisterName: studentName }),
+        body: JSON.stringify({
+          nim: nimVal,
+          allowAutoRegisterName: autoName || undefined,
+        }),
       });
-      const result = await res.json();
 
-      if (res.ok && result.status === "success") {
-        playSuccessSound();
-        confetti({
-          particleCount: 50,
-          spread: 60,
-          origin: { y: 0.7 },
+      const data = await res.json();
+
+      if (data.status === "success") {
+        if (soundEnabled) playSuccessSound();
+        try {
+          confetti({
+            particleCount: 50,
+            spread: 60,
+            origin: { y: 0.8 },
+          });
+        } catch {
+          // ignore
+        }
+
+        setScanResult({
+          status: "success",
+          message: data.message || "Presensi berhasil dicatat!",
+          student: data.student,
+          timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         });
-        showToast("success", `KTM ${result.student.name} (${result.student.nim}) berhasil diverifikasi & tercatat hadir.`);
-        setSelectedStudentForReview(null);
-        setIsQuickVerifyOpen(false);
-        setQuickNim("");
-        // Refresh dashboard
-        fetchDashboardData(currentSession.id);
-      } else if (result.status === "already_attended") {
-        playWarningSound();
-        showToast("info", result.message || "Peserta sudah presensi sebelumnya.");
+        setScanNim("");
+        setUnregisteredNim("");
+        setUnregisteredName("");
+
+        // Refresh stats
+        loadDashboardData(currentSession.id);
+      } else if (data.status === "already_attended") {
+        if (soundEnabled) playWarningSound();
+        setScanResult({
+          status: "already",
+          message: data.message || "Mahasiswa ini sudah presensi sebelumnya!",
+          student: data.student,
+          timestamp: data.attendance?.scanned_at || "Sebelumnya",
+        });
+        setScanNim("");
+      } else if (data.status === "not_found") {
+        if (soundEnabled) playErrorSound();
+        setScanResult({
+          status: "not_found",
+          message: data.message || `NIM ${nimVal} tidak terdaftar di DPT.`,
+          student: { nim: nimVal, name: "Belum Terdaftar" },
+        });
+        setUnregisteredNim(nimVal);
+        setUnregisteredName("");
       } else {
-        playErrorSound();
-        showToast("error", result.error || result.message || "Gagal mencatat presensi peserta.");
+        if (soundEnabled) playErrorSound();
+        setScanResult({
+          status: "error",
+          message: data.error || data.message || "Terjadi kesalahan saat mencatat presensi.",
+        });
       }
     } catch (err: unknown) {
-      playErrorSound();
-      showToast("error", err instanceof Error ? err.message : "Terjadi kendala jaringan.");
+      if (soundEnabled) playErrorSound();
+      setScanResult({
+        status: "error",
+        message: err instanceof Error ? err.message : "Gagal terhubung ke server.",
+      });
     } finally {
-      setVerifyLoading(false);
+      setScanLoading(false);
+      inputRef.current?.focus();
     }
   };
 
-  // Download Attendance CSV
-  const handleDownloadReport = () => {
-    if (!currentSession) {
-      showToast("error", "Belum ada sesi acara debat yang aktif.");
-      return;
+  // Quick Register + Attend
+  const handleQuickRegisterAndAttend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unregisteredNim || !unregisteredName.trim()) return;
+    await handleScanSubmit(undefined, unregisteredNim, unregisteredName.trim());
+  };
+
+  // Delete Attendance
+  const handleDeleteAttendance = async (nim: string, name: string) => {
+    if (!currentSession) return;
+    if (!confirm(`Batalkan presensi untuk ${name} (${nim})?`)) return;
+
+    try {
+      const res = await fetch(`/api/sessions/${currentSession.id}/attendance?nim=${encodeURIComponent(nim)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (data.success) {
+        setAttendances((prev) => prev.filter((a) => a.nim !== nim));
+        loadDashboardData(currentSession.id);
+      } else {
+        alert(data.error || "Gagal membatalkan presensi");
+      }
+    } catch {
+      alert("Terjadi kesalahan jaringan");
     }
-    window.open(`/api/sessions/${currentSession.id}/attendance?format=csv`, "_blank");
   };
 
-  // Calculate initials
-  const getInitials = (name: string) => {
-    const parts = name.trim().split(" ");
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
+  // Add Student Manual
+  const handleAddStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newNim.trim() || !newName.trim()) return;
+
+    setAddStudentLoading(true);
+    try {
+      const res = await fetch("/api/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nim: newNim.trim(), name: newName.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setShowAddStudentModal(false);
+        setNewNim("");
+        setNewName("");
+        loadStudents();
+        loadDashboardData(currentSession?.id);
+        alert("Mahasiswa berhasil didaftarkan!");
+      } else {
+        alert(data.error || "Gagal menambahkan mahasiswa");
+      }
+    } catch {
+      alert("Kesalahan jaringan");
+    } finally {
+      setAddStudentLoading(false);
     }
-    return (name.substring(0, 2) || "M").toUpperCase();
   };
 
-  // Format number
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("id-ID").format(num);
+  // Bulk Import Students
+  const handleBulkImport = async () => {
+    if (!importText.trim()) return;
+    setImportLoading(true);
+
+    try {
+      // Parse format "NIM,Nama" or tab-delimited
+      const lines = importText.split("\n");
+      const studentsList = [];
+      for (const line of lines) {
+        const parts = line.includes("\t") ? line.split("\t") : line.split(",");
+        if (parts.length >= 2) {
+          const nim = parts[0].trim();
+          const name = parts[1].trim();
+          if (nim && name && !nim.toLowerCase().includes("nim")) {
+            studentsList.push({ nim, name });
+          }
+        }
+      }
+
+      if (studentsList.length === 0) {
+        alert("Format data tidak terbaca. Pastikan format: NIM,Nama per baris.");
+        setImportLoading(false);
+        return;
+      }
+
+      const res = await fetch("/api/students/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ students: studentsList }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert(data.message || `Berhasil import ${studentsList.length} data mahasiswa!`);
+        setShowImportModal(false);
+        setImportText("");
+        loadStudents();
+        loadDashboardData(currentSession?.id);
+      } else {
+        alert(data.error || "Gagal import mahasiswa");
+      }
+    } catch {
+      alert("Gagal menghubungi server");
+    } finally {
+      setImportLoading(false);
+    }
   };
 
-  // Calculate SVG curve for Hourly Chart
-  const chartHeight = 145;
-  const chartWidth = 786;
-  const maxVote = Math.max(...hourlyPoints.map((p) => p.cumulative), metrics.votedCount, 10);
-  const svgPoints = hourlyPoints.map((p, i) => {
-    const x = (i / Math.max(1, hourlyPoints.length - 1)) * chartWidth;
-    const y = chartHeight - (p.cumulative / maxVote) * (chartHeight - 20) - 10;
-    return { x, y, ...p };
+  // Create New Session
+  const handleCreateSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sessionTitle.trim() || !sessionDate) return;
+
+    try {
+      const res = await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: sessionTitle.trim(),
+          date: sessionDate,
+          note: sessionNote.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setShowNewSessionModal(false);
+        setSessionTitle("");
+        setSessionNote("");
+        await loadDashboardData(data.data.id);
+      } else {
+        alert(data.error || "Gagal membuat sesi");
+      }
+    } catch {
+      alert("Gagal menghubungi server");
+    }
+  };
+
+  // Calculated metrics
+  const totalHadir = attendances.length;
+  const persentase = totalDpt > 0 ? Math.round((totalHadir / totalDpt) * 100) : 0;
+  const belumHadir = Math.max(0, totalDpt - totalHadir);
+
+  // Filtered attendance list
+  const filteredAttendances = attendances.filter((att) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return att.nim.toLowerCase().includes(q) || att.name.toLowerCase().includes(q);
   });
 
-  const pathD = svgPoints.reduce((acc, pt, i, arr) => {
-    if (i === 0) return `M ${pt.x} ${pt.y}`;
-    const prev = arr[i - 1];
-    const cp1x = prev.x + (pt.x - prev.x) / 2;
-    const cp1y = prev.y;
-    const cp2x = prev.x + (pt.x - prev.x) / 2;
-    const cp2y = pt.y;
-    return `${acc} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${pt.x} ${pt.y}`;
-  }, "");
+  // Filtered students list
+  const filteredStudents = students.filter((st) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return st.nim.toLowerCase().includes(q) || st.name.toLowerCase().includes(q);
+  });
 
-  const areaD = `${pathD} L ${chartWidth} ${chartHeight} L 0 ${chartHeight} Z`;
-
-  // Status distributions
-  const totalDptCalc = metrics.totalDpt > 0 ? metrics.totalDpt : 1;
-  const votedPct = Math.round((metrics.votedCount / totalDptCalc) * 100);
-  const verifiedNotVotedPct = Math.round((metrics.verifiedNotVoted / totalDptCalc) * 100);
-  const unverifiedPct = Math.max(0, 100 - votedPct - verifiedNotVotedPct);
+  // Attendance NIM set for quick lookup
+  const attendedNims = new Set(attendances.map((a) => a.nim));
 
   return (
-    <div className="w-full min-h-screen bg-[#F6F7FB] flex flex-col justify-start items-center">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-3 transition-all ${
-            toastMessage.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-              : toastMessage.type === "error"
-              ? "bg-rose-50 border-rose-200 text-rose-900"
-              : "bg-indigo-50 border-indigo-200 text-indigo-900"
-          }`}
-        >
-          {toastMessage.type === "success" ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-          ) : toastMessage.type === "error" ? (
-            <AlertTriangle className="w-5 h-5 text-rose-600" />
-          ) : (
-            <Check className="w-5 h-5 text-indigo-600" />
-          )}
-          <span className="text-xs font-semibold">{toastMessage.text}</span>
-          <button onClick={() => setToastMessage(null)} className="ml-2 text-slate-400 hover:text-slate-600">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Main Container - Exact 1440 Structure matching user design */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 1440,
-          minHeight: 1150,
-          background: "#F6F7FB",
-          overflow: "hidden",
-          flexDirection: "column",
-          justifyContent: "flex-start",
-          alignItems: "flex-start",
-          display: "inline-flex",
-        }}
-      >
-        {/* Top Navbar */}
-        <div
-          style={{
-            alignSelf: "stretch",
-            height: 80,
-            paddingLeft: 48,
-            paddingRight: 48,
-            background: "white",
-            overflow: "visible",
-            borderBottom: "1px #E7EBF2 solid",
-            justifyContent: "space-between",
-            alignItems: "center",
-            display: "inline-flex",
-          }}
-        >
-          {/* Logo / Brand */}
-          <Link href="/" style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 12, display: "flex", textDecoration: "none" }}>
-            <div style={{ width: 4, height: 34, background: "#5145D8", borderRadius: 2 }} />
-            <div style={{ overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 3, display: "inline-flex" }}>
-              <div style={{ color: "#17223B", fontSize: 14, fontFamily: "Inter", fontWeight: "800", letterSpacing: 0.8, wordWrap: "break-word" }}>
-                DEBAT PUBLIK
-              </div>
-              <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "600", letterSpacing: 2.2, wordWrap: "break-word" }}>
-                KM ITERA
-              </div>
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
+      {/* Top Header */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-700 via-indigo-600 to-indigo-500 text-white flex items-center justify-center font-black shadow-md shadow-indigo-200">
+              IT
             </div>
-          </Link>
-
-          {/* Navigation Links */}
-          <div style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 6, display: "flex" }}>
-            <Link
-              href="/"
-              style={{
-                height: 38,
-                paddingLeft: 13,
-                paddingRight: 13,
-                background: "#EFEDFF",
-                borderRadius: 8,
-                justifyContent: "flex-start",
-                alignItems: "center",
-                gap: 8,
-                display: "flex",
-                textDecoration: "none",
-              }}
-            >
-              <div style={{ width: 16, height: 16, position: "relative", overflow: "hidden" }}>
-                <div style={{ width: 12, height: 12, left: 2, top: 2, position: "absolute", outline: "1.70px #5145D8 solid", outlineOffset: "-0.85px" }} />
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="font-extrabold text-slate-900 text-lg leading-tight tracking-tight">
+                  Dashboard Presensi
+                </h1>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Panel Panitia
+                </span>
               </div>
-              <div style={{ color: "#5145D8", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>Dashboard</div>
-            </Link>
-
-            <Link
-              href="/students"
-              style={{
-                height: 38,
-                paddingLeft: 13,
-                paddingRight: 13,
-                background: "white",
-                borderRadius: 8,
-                justifyContent: "flex-start",
-                alignItems: "center",
-                gap: 8,
-                display: "flex",
-                textDecoration: "none",
-              }}
-              className="hover:bg-slate-50 transition-colors"
-            >
-              <div style={{ width: 16, height: 16, position: "relative", overflow: "hidden" }}>
-                <div style={{ width: 13.33, height: 12, left: 1.33, top: 2, position: "absolute", outline: "1.70px #748096 solid", outlineOffset: "-0.85px" }} />
-              </div>
-              <div style={{ color: "#748096", fontSize: 12, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>Data peserta</div>
-            </Link>
-
-            <button
-              onClick={() => {
-                if (currentSession) {
-                  router.push(`/session/${currentSession.id}`);
-                } else {
-                  setIsQuickVerifyOpen(true);
-                }
-              }}
-              style={{
-                height: 38,
-                paddingLeft: 13,
-                paddingRight: 13,
-                background: "white",
-                borderRadius: 8,
-                justifyContent: "flex-start",
-                alignItems: "center",
-                gap: 8,
-                display: "flex",
-                border: "none",
-                cursor: "pointer",
-              }}
-              className="hover:bg-slate-50 transition-colors"
-            >
-              <div style={{ width: 16, height: 16, position: "relative", overflow: "hidden" }}>
-                <div style={{ width: 13.34, height: 13.33, left: 1.33, top: 1.34, position: "absolute", outline: "1.70px #748096 solid", outlineOffset: "-0.85px" }} />
-              </div>
-              <div style={{ color: "#748096", fontSize: 12, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>Presensi KTM</div>
-            </button>
-
-            <button
-              onClick={() => {
-                const rekapEl = document.getElementById("rekap-section");
-                if (rekapEl) rekapEl.scrollIntoView({ behavior: "smooth" });
-              }}
-              style={{
-                height: 38,
-                paddingLeft: 13,
-                paddingRight: 13,
-                background: "white",
-                borderRadius: 8,
-                justifyContent: "flex-start",
-                alignItems: "center",
-                gap: 8,
-                display: "flex",
-                border: "none",
-                cursor: "pointer",
-              }}
-              className="hover:bg-slate-50 transition-colors"
-            >
-              <div style={{ width: 16, height: 16, position: "relative", overflow: "hidden" }}>
-                <div style={{ width: 13.33, height: 12, left: 1.33, top: 2, position: "absolute", outline: "1.70px #748096 solid", outlineOffset: "-0.85px" }} />
-              </div>
-              <div style={{ color: "#748096", fontSize: 12, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>Rekap presensi</div>
-            </button>
+              <p className="text-xs text-slate-500">Institut Teknologi Sumatera (ITERA)</p>
+            </div>
           </div>
 
-          {/* User & Session Switcher Info */}
-          <div style={{ overflow: "visible", justifyContent: "flex-start", alignItems: "center", gap: 14, display: "flex", position: "relative" }}>
+          {/* Quick Actions & Navigation */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Monitor Shortcut */}
+            <Link
+              href="/monitor"
+              target="_blank"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm shadow-emerald-200 transition-all hover:scale-[1.02] active:scale-95"
+            >
+              <Tv className="w-4 h-4" />
+              <span>Buka Layar Monitor</span>
+              <span className="flex h-2 w-2 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+              </span>
+            </Link>
+
+            {/* Sound Toggle */}
             <button
-              onClick={() => fetchDashboardData(currentSession?.id)}
-              title="Perbarui data"
-              className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors"
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              title={soundEnabled ? "Suara Aktif (Klik untuk mute)" : "Suara Bisu (Klik untuk aktifkan)"}
+              className={`p-2 rounded-xl border text-xs font-medium transition-colors ${
+                soundEnabled
+                  ? "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
+                  : "bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100"
+              }`}
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+
+            {/* Refresh */}
+            <button
+              onClick={() => loadDashboardData(currentSession?.id)}
+              disabled={loading}
+              title="Refresh Data"
+              className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-indigo-600" : ""}`} />
             </button>
 
-            <div style={{ width: 1, height: 28, background: "#E7EBF2" }} />
-
-            <div
-              onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className="cursor-pointer flex items-center gap-2 select-none"
+            {/* Logout */}
+            <button
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                window.location.href = "/login";
+              }}
+              title="Keluar"
+              className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 transition-colors"
             >
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  background: "#EFEDFF",
-                  overflow: "hidden",
-                  borderRadius: 100,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  display: "flex",
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 flex flex-col gap-6">
+        {/* Active Session Bar */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                Sesi Presensi Aktif
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-900 text-base">
+                  {currentSession ? currentSession.title : "Belum ada sesi aktif"}
+                </span>
+                {currentSession && (
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                      currentSession.status === "active"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {currentSession.status === "active" ? "Aktif" : "Ditutup"}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Session Switcher Dropdown */}
+            {sessions.length > 0 && (
+              <select
+                value={currentSession?.id || ""}
+                onChange={(e) => {
+                  const sel = sessions.find((s) => s.id === e.target.value);
+                  if (sel) {
+                    setCurrentSession(sel);
+                    loadDashboardData(sel.id);
+                  }
                 }}
+                className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
               >
-                <div style={{ color: "#5145D8", fontSize: 11, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                  {admin ? getInitials(admin.name) : "AP"}
-                </div>
-              </div>
-              <div style={{ overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 3, display: "inline-flex" }}>
-                <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                  {admin?.name || "Admin Panitia"}
-                </div>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  {admin?.email || "Administrator"}
-                </div>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
+                {sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title} ({s.status === "active" ? "Aktif" : "Selesai"})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <button
+              onClick={() => setShowNewSessionModal(true)}
+              className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Sesi Baru</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Summary Stat Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Card 1: Hadir */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs relative overflow-hidden">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Hadir</span>
+              <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                <CheckCircle2 className="w-5 h-5" />
+              </span>
+            </div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{totalHadir}</div>
+            <p className="text-xs text-slate-400 mt-1">Mahasiswa tercatat di aula</p>
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500" />
+          </div>
+
+          {/* Card 2: DPT */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs relative overflow-hidden">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Target / DPT</span>
+              <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                <Users className="w-5 h-5" />
+              </span>
+            </div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{totalDpt}</div>
+            <p className="text-xs text-slate-400 mt-1">Total mahasiswa terdaftar</p>
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-indigo-500" />
+          </div>
+
+          {/* Card 3: Persentase */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs relative overflow-hidden">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Persentase</span>
+              <span className="p-2 rounded-xl bg-violet-50 text-violet-600">
+                <Sparkles className="w-5 h-5" />
+              </span>
+            </div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{persentase}%</div>
+            <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+              <div
+                className="bg-violet-600 h-1.5 rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(persentase, 100)}%` }}
+              />
+            </div>
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-violet-500" />
+          </div>
+
+          {/* Card 4: Belum Hadir */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs relative overflow-hidden">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Belum Hadir</span>
+              <span className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                <Clock className="w-5 h-5" />
+              </span>
+            </div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{belumHadir}</div>
+            <p className="text-xs text-slate-400 mt-1">Mahasiswa belum masuk</p>
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-amber-500" />
+          </div>
+        </div>
+
+        {/* SCANNER HERO SECTION: Fast Barcode/NIM Entry */}
+        <div className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+          <div className="relative z-10 max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-indigo-200 text-xs font-semibold mb-4 border border-white/10">
+              <ScanLine className="w-3.5 h-3.5 text-indigo-300" />
+              <span>Pemindaian Cepat Panitia (USB Scanner & Manual)</span>
             </div>
 
-            {/* User Dropdown */}
-            {userDropdownOpen && (
-              <div className="absolute right-0 top-14 w-48 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50">
-                <div className="px-4 py-2 border-b border-slate-100">
-                  <p className="text-xs font-semibold text-slate-800">{admin?.name || "Admin Panitia"}</p>
-                  <p className="text-[10px] text-slate-400 truncate">{admin?.email}</p>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-2">
+              Scan Barcode KTM atau Ketik NIM
+            </h2>
+            <p className="text-indigo-200 text-xs sm:text-sm mb-6">
+              Arahkan scanner barcode fisik ke barcode pada KTM atau ketikkan NIM peserta lalu tekan <kbd className="px-1.5 py-0.5 bg-white/20 rounded font-mono text-white text-[11px]">Enter</kbd>.
+            </p>
+
+            {/* Input Form */}
+            <form onSubmit={(e) => handleScanSubmit(e)} className="flex flex-col sm:flex-row items-stretch gap-3">
+              <div className="relative flex-1">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                  <CreditCard className="w-5 h-5 text-indigo-400" />
                 </div>
-                <Link
-                  href="/students"
-                  className="flex items-center gap-2 px-4 py-2 text-xs text-slate-600 hover:bg-slate-50 transition-colors"
-                >
-                  <Users className="w-3.5 h-3.5 text-slate-400" />
-                  Data Peserta Terdaftar
-                </Link>
-                {currentSession && (
-                  <Link
-                    href={`/session/${currentSession.id}`}
-                    className="flex items-center gap-2 px-4 py-2 text-xs text-slate-600 hover:bg-slate-50 transition-colors"
-                  >
-                    <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                    Meja Presensi Acara
-                  </Link>
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={scanNim}
+                  onChange={(e) => setScanNim(e.target.value)}
+                  placeholder="Ketik NIM / Scan Barcode di sini..."
+                  autoFocus
+                  disabled={scanLoading || !currentSession}
+                  className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white text-slate-900 font-mono text-base sm:text-lg font-bold placeholder:text-slate-400 placeholder:font-normal focus:outline-hidden focus:ring-4 focus:ring-indigo-400 shadow-inner"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={scanLoading || !scanNim.trim() || !currentSession}
+                className="px-6 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+              >
+                {scanLoading ? (
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                ) : (
+                  <>
+                    <Check className="w-5 h-5 stroke-[3]" />
+                    <span>Catat Presensi</span>
+                  </>
                 )}
-                <div className="border-t border-slate-100 my-1" />
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors text-left"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Keluar dari Sistem
-                </button>
+              </button>
+            </form>
+
+            {/* Live Feedback Card */}
+            {scanResult && (
+              <div
+                className={`mt-5 p-4 rounded-2xl border transition-all animate-in fade-in slide-in-from-top-2 duration-300 ${
+                  scanResult.status === "success"
+                    ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-100"
+                    : scanResult.status === "already"
+                    ? "bg-amber-500/20 border-amber-400/40 text-amber-100"
+                    : scanResult.status === "not_found"
+                    ? "bg-rose-500/20 border-rose-400/40 text-rose-100"
+                    : "bg-red-500/20 border-red-400/40 text-red-100"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  {scanResult.status === "success" && (
+                    <div className="p-2 bg-emerald-500 rounded-xl text-white font-bold shrink-0">
+                      <CheckCircle2 className="w-6 h-6" />
+                    </div>
+                  )}
+                  {scanResult.status === "already" && (
+                    <div className="p-2 bg-amber-500 rounded-xl text-white font-bold shrink-0">
+                      <AlertTriangle className="w-6 h-6" />
+                    </div>
+                  )}
+                  {(scanResult.status === "not_found" || scanResult.status === "error") && (
+                    <div className="p-2 bg-rose-500 rounded-xl text-white font-bold shrink-0">
+                      <X className="w-6 h-6" />
+                    </div>
+                  )}
+
+                  <div className="flex-1">
+                    <div className="font-bold text-white text-base">
+                      {scanResult.status === "success" && "Presensi Berhasil Masuk Aula!"}
+                      {scanResult.status === "already" && "Peringatan: Sudah Presensi Sebelumnya!"}
+                      {scanResult.status === "not_found" && "NIM Tidak Terdaftar dalam DPT"}
+                      {scanResult.status === "error" && "Gagal Memproses Presensi"}
+                    </div>
+                    <div className="text-xs opacity-90 mt-0.5">{scanResult.message}</div>
+
+                    {scanResult.student && scanResult.student.name !== "Belum Terdaftar" && (
+                      <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white">
+                          👤 {scanResult.student.name}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white font-mono">
+                          🆔 {scanResult.student.nim}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white">
+                          🎓 {getProdiFromNim(scanResult.student.nim)}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-white/20 text-white">
+                          📅 Angkatan {getAngkatanFromNim(scanResult.student.nim)}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Inline Quick Register when Not Found */}
+                    {scanResult.status === "not_found" && unregisteredNim && (
+                      <form onSubmit={handleQuickRegisterAndAttend} className="mt-3 pt-3 border-t border-rose-400/30 flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-rose-200 font-medium">Daftarkan langsung:</span>
+                        <input
+                          type="text"
+                          value={unregisteredName}
+                          onChange={(e) => setUnregisteredName(e.target.value)}
+                          placeholder="Masukkan Nama Lengkap Mahasiswa"
+                          className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-semibold placeholder:text-slate-400 flex-1 min-w-[200px]"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!unregisteredName.trim() || scanLoading}
+                          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          <span>Daftar &amp; Catat Hadir</span>
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* Dashboard Content */}
-        <div
-          style={{
-            alignSelf: "stretch",
-            paddingTop: 30,
-            paddingBottom: 48,
-            paddingLeft: 48,
-            paddingRight: 48,
-            overflow: "hidden",
-            flexDirection: "column",
-            justifyContent: "flex-start",
-            alignItems: "flex-start",
-            gap: 24,
-            display: "flex",
-          }}
-        >
-          {/* Top Section */}
-          <div style={{ alignSelf: "stretch", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 22, display: "flex" }}>
-            {/* Title & Actions Row */}
-            <div style={{ alignSelf: "stretch", overflow: "visible", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-              <div style={{ overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 7, display: "inline-flex" }}>
-                <div style={{ color: "#17223B", fontSize: 27, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                  Dashboard panitia
-                </div>
-                <div style={{ color: "#748096", fontSize: 13, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  Kelola registrasi, verifikasi identitas KTM, dan pantau kehadiran peserta debat dalam satu ruang.
-                </div>
-              </div>
-
-              {/* Action buttons on top right */}
-              <div style={{ overflow: "visible", justifyContent: "flex-start", alignItems: "center", gap: 10, display: "flex", position: "relative" }}>
-                {/* Session Selector / Simulation Mode */}
-                <div className="relative">
-                  <button
-                    onClick={() => setSessionDropdownOpen(!sessionDropdownOpen)}
-                    style={{
-                      paddingLeft: 12,
-                      paddingRight: 12,
-                      paddingTop: 7,
-                      paddingBottom: 7,
-                      background: "#EFEDFF",
-                      borderRadius: 100,
-                      justifyContent: "flex-start",
-                      alignItems: "center",
-                      gap: 6,
-                      display: "flex",
-                      border: "none",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <div style={{ width: 6, height: 6, background: "#5145D8", borderRadius: 9999 }} />
-                    <div style={{ color: "#5145D8", fontSize: 11, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                      {currentSession?.title || "Mode simulasi"}
-                    </div>
-                    <ChevronDown className="w-3 h-3 text-[#5145D8]" />
-                  </button>
-
-                  {sessionDropdownOpen && allSessions.length > 0 && (
-                    <div className="absolute right-0 top-10 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50">
-                      <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                        Pilih Sesi Debat
-                      </div>
-                      {allSessions.map((s) => (
-                        <button
-                          key={s.id}
-                          onClick={() => {
-                            setCurrentSession(s);
-                            fetchDashboardData(s.id);
-                            setSessionDropdownOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                            s.id === currentSession?.id ? "bg-indigo-50 text-indigo-700 font-semibold" : "text-slate-700"
-                          }`}
-                        >
-                          <span className="truncate">{s.title}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{s.total_attendance} hadir</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Unduh Laporan */}
-                <button
-                  onClick={handleDownloadReport}
-                  style={{
-                    height: 38,
-                    paddingLeft: 14,
-                    paddingRight: 14,
-                    background: "white",
-                    borderRadius: 8,
-                    outline: "1px #E7EBF2 solid",
-                    outlineOffset: "-1px",
-                    justifyContent: "flex-start",
-                    alignItems: "center",
-                    gap: 8,
-                    display: "flex",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
-                  className="hover:bg-slate-50 transition-colors active:scale-95"
-                >
-                  <Download className="w-4 h-4 text-[#5145D8]" />
-                  <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    Unduh laporan
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Hero Card with Exact Colors & Graphic */}
-            <div
-              style={{
-                alignSelf: "stretch",
-                height: 164,
-                paddingLeft: 26,
-                paddingRight: 26,
-                background: "linear-gradient(117deg, #39318B 0%, #191F43 100%)",
-                overflow: "hidden",
-                borderRadius: 16,
-                justifyContent: "flex-start",
-                alignItems: "center",
-                gap: 30,
-                display: "inline-flex",
-                boxShadow: "0 10px 25px -5px rgba(57, 49, 139, 0.25)",
-              }}
-            >
-              {/* Left text */}
-              <div style={{ flex: "1 1 0", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 12, display: "inline-flex" }}>
-                <div style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 8, display: "inline-flex" }}>
-                  <div style={{ width: 6, height: 6, background: "#88D4B5", borderRadius: 9999 }} className="animate-pulse" />
-                  <div style={{ color: "#A9E0CB", fontSize: 10, fontFamily: "Inter", fontWeight: "700", letterSpacing: 1.2, wordWrap: "break-word" }}>
-                    DEBAT PUBLIK BERLANGSUNG
-                  </div>
-                </div>
-                <div style={{ alignSelf: "stretch", color: "white", fontSize: 25, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                  Debat Terbuka Calon Pemimpin KM ITERA.
-                </div>
-                <div style={{ alignSelf: "stretch", color: "#C8C8EB", fontSize: 12, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  Pastikan seluruh peserta terverifikasi dengan tertib dan absensi tercatat langsung di sistem.
-                </div>
-                <div style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 16, display: "inline-flex" }}>
-                  <div style={{ color: "#C8C8EB", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    Debat Capresma &amp; Cawapresma
-                  </div>
-                  <div style={{ width: 3, height: 3, background: "#C8C8EB", borderRadius: 9999 }} />
-                  <div style={{ color: "#C8C8EB", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    Institut Teknologi Sumatera • Aula Utama / GKU
-                  </div>
-                </div>
-              </div>
-
-              {/* Graphic illustration */}
-              <div style={{ width: 246, height: 146, position: "relative", overflow: "hidden", justifyContent: "flex-start", alignItems: "flex-start", display: "flex" }}>
-                <div style={{ width: 146, height: 146, left: 42, top: 0, position: "absolute", borderRadius: 9999, border: "1px rgba(255, 255, 255, 0.08) solid" }} />
-                <div style={{ width: 102, height: 102, left: 64, top: 22, position: "absolute", borderRadius: 9999, border: "1px rgba(255, 255, 255, 0.08) solid" }} />
-                <div style={{ width: 144, height: 79, left: 50, top: 63, position: "absolute" }} />
-                <div style={{ width: 144, height: 42, left: 50, top: 63, position: "absolute", background: "#A8A4EE", borderRadius: "8px 8px 0 0" }} />
-                <div style={{ width: 74, height: 58, left: 50, top: 84, position: "absolute", background: "#716AC9" }} />
-                <div style={{ width: 70, height: 58, left: 124, top: 84, position: "absolute", background: "#5550A4" }} />
-                <div style={{ width: 56, height: 4, left: 94, top: 82, position: "absolute", transform: "rotate(-16deg)", transformOrigin: "top left", background: "#202054", borderRadius: 2 }} />
-                <div
-                  style={{
-                    width: 61,
-                    height: 72,
-                    left: 90,
-                    top: 13,
-                    position: "absolute",
-                    transform: "rotate(-12deg)",
-                    transformOrigin: "top left",
-                    background: "#F4F2FF",
-                    overflow: "hidden",
-                    borderRadius: 6,
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    gap: 8,
-                    display: "inline-flex",
-                    boxShadow: "0 8px 16px rgba(0,0,0,0.2)",
-                  }}
-                >
-                  <div style={{ width: 32, height: 32, background: "#EAF7F1", overflow: "hidden", borderRadius: 6, justifyContent: "center", alignItems: "center", display: "inline-flex" }}>
-                    <CheckCircle2 className="w-5 h-5 text-[#178267]" />
-                  </div>
-                  <div style={{ width: 31, height: 9, background: "#C6C1EB", borderRadius: 2 }} />
-                </div>
-                <div style={{ width: 7, height: 7, left: 204, top: 37, position: "absolute", background: "#A9E0CB", borderRadius: 9999 }} />
-              </div>
-
-              {/* Right CTA */}
-              <div style={{ width: 220, overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 12, display: "inline-flex" }}>
-                <button
-                  onClick={() => {
-                    if (currentSession) {
-                      router.push(`/session/${currentSession.id}`);
-                    } else {
-                      setIsQuickVerifyOpen(true);
-                    }
-                  }}
-                  style={{
-                    height: 42,
-                    paddingLeft: 16,
-                    paddingRight: 16,
-                    background: "white",
-                    borderRadius: 10,
-                    justifyContent: "flex-start",
-                    alignItems: "center",
-                    gap: 8,
-                    display: "inline-flex",
-                    border: "none",
-                    cursor: "pointer",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-                  }}
-                  className="hover:bg-indigo-50 transition-all hover:scale-105 active:scale-95"
-                >
-                  <CreditCard className="w-4 h-4 text-[#5145D8]" />
-                  <div style={{ color: "#5145D8", fontSize: 13, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                    Presensi KTM peserta
-                  </div>
-                </button>
-                <div style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 6, display: "inline-flex" }}>
-                  <Clock className="w-3.5 h-3.5 text-[#C8C8EB]" />
-                  <div style={{ color: "#C8C8EB", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.unverifiedCount)} peserta belum presensi
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Metric Cards (Row 1) */}
-            <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "flex-start", gap: 16, display: "inline-flex" }}>
-              {/* Card 1: Total Target Peserta */}
-              <div
-                style={{
-                  flex: "1 1 0",
-                  height: 116,
-                  padding: 18,
-                  background: "white",
-                  overflow: "hidden",
-                  borderRadius: 12,
-                  outline: "1px #E7EBF2 solid",
-                  outlineOffset: "-1px",
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  display: "inline-flex",
-                }}
-              >
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                  <div style={{ color: "#748096", fontSize: 12, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    Target peserta terdaftar
-                  </div>
-                  <div style={{ width: 32, height: 32, background: "#EFEDFF", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Users className="w-4 h-4 text-[#5145D8]" />
-                  </div>
-                </div>
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "baseline", gap: 12, display: "inline-flex" }}>
-                  <div style={{ color: "#17223B", fontSize: 29, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.totalDpt)}
-                  </div>
-                </div>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  Mahasiswa dalam daftar target peserta
-                </div>
-              </div>
-
-              {/* Card 2: Peserta Terverifikasi */}
-              <div
-                style={{
-                  flex: "1 1 0",
-                  height: 116,
-                  padding: 18,
-                  background: "white",
-                  overflow: "hidden",
-                  borderRadius: 12,
-                  outline: "1px #E7EBF2 solid",
-                  outlineOffset: "-1px",
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  display: "inline-flex",
-                }}
-              >
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                  <div style={{ color: "#748096", fontSize: 12, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    Peserta terverifikasi
-                  </div>
-                  <div style={{ width: 32, height: 32, background: "#EAF7F1", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <CheckCircle2 className="w-4 h-4 text-[#178267]" />
-                  </div>
-                </div>
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "baseline", gap: 12, display: "inline-flex" }}>
-                  <div style={{ color: "#17223B", fontSize: 29, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.verifiedCount)}
-                  </div>
-                </div>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  {Math.round((metrics.verifiedCount / totalDptCalc) * 100)}% terdaftar • {formatNumber(metrics.unverifiedCount)} belum hadir
-                </div>
-              </div>
-
-              {/* Card 3: Sudah Hadir di Aula */}
-              <div
-                style={{
-                  flex: "1 1 0",
-                  height: 116,
-                  padding: 18,
-                  background: "white",
-                  overflow: "hidden",
-                  borderRadius: 12,
-                  outline: "1px #E7EBF2 solid",
-                  outlineOffset: "-1px",
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  display: "inline-flex",
-                }}
-              >
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                  <div style={{ color: "#748096", fontSize: 12, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    Sudah hadir di aula
-                  </div>
-                  <div style={{ width: 32, height: 32, background: "#EFEDFF", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <ShieldCheck className="w-4 h-4 text-[#5145D8]" />
-                  </div>
-                </div>
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "baseline", gap: 12, display: "inline-flex" }}>
-                  <div style={{ color: "#17223B", fontSize: 29, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.votedCount)}
-                  </div>
-                </div>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  {formatNumber(metrics.verifiedNotVoted)} peserta terdaftar belum masuk aula
-                </div>
-              </div>
-
-              {/* Card 4: Tingkat Kehadiran */}
-              <div
-                style={{
-                  flex: "1 1 0",
-                  height: 116,
-                  padding: 18,
-                  background: "white",
-                  overflow: "hidden",
-                  borderRadius: 12,
-                  outline: "1px #E7EBF2 solid",
-                  outlineOffset: "-1px",
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  display: "inline-flex",
-                }}
-              >
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                  <div style={{ color: "#748096", fontSize: 12, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    Tingkat kehadiran
-                  </div>
-                  <div style={{ width: 32, height: 32, background: "#EAF7F1", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ color: "#178267", fontSize: 12, fontWeight: "700" }}>%</div>
-                  </div>
-                </div>
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "baseline", gap: 12, display: "inline-flex" }}>
-                  <div style={{ color: "#17223B", fontSize: 29, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                    {metrics.participationRate}%
-                  </div>
-                  <div style={{ color: "#178267", fontSize: 11, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    kehadiran
-                  </div>
-                </div>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  {formatNumber(metrics.votedCount)} dari {formatNumber(metrics.totalDpt)} target peserta
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Middle Row: Charts & Angkatan */}
-          <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "flex-start", gap: 24, display: "inline-flex" }}>
-            {/* Left: Kehadiran Peserta Per Jam */}
-            <div
-              style={{
-                width: 884,
-                height: 280,
-                padding: 22,
-                background: "white",
-                overflow: "hidden",
-                borderRadius: 12,
-                outline: "1px #E7EBF2 solid",
-                outlineOffset: "-1px",
-                flexDirection: "column",
-                justifyContent: "flex-start",
-                alignItems: "flex-start",
-                gap: 18,
-                display: "inline-flex",
-              }}
-            >
-              <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                <div style={{ overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 5, display: "inline-flex" }}>
-                  <div style={{ color: "#17223B", fontSize: 16, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                    Arus kedatangan peserta
-                  </div>
-                  <div style={{ color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    Akumulasi kehadiran peserta debat per jam kedatangan
-                  </div>
-                </div>
-                <div style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 6, overflow: "hidden", borderRadius: 6, outline: "1px #E7EBF2 solid", outlineOffset: "-1px", justifyContent: "flex-start", alignItems: "center", gap: 8, display: "flex" }}>
-                  <div style={{ color: "#17223B", fontSize: 11, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    {currentSession ? currentSession.title : "Sesi simulasi"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Chart Body */}
-              <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "flex-start", gap: 14, display: "inline-flex" }}>
-                {/* Y Axis */}
-                <div style={{ width: 36, height: 148, overflow: "hidden", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start", display: "inline-flex" }}>
-                  <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400" }}>{formatNumber(maxVote)}</div>
-                  <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400" }}>{formatNumber(Math.round(maxVote * 0.75))}</div>
-                  <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400" }}>{formatNumber(Math.round(maxVote * 0.5))}</div>
-                  <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400" }}>{formatNumber(Math.round(maxVote * 0.25))}</div>
-                  <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400" }}>0</div>
-                </div>
-
-                {/* SVG Area Chart */}
-                <div style={{ flex: "1 1 0", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 11, display: "inline-flex" }}>
-                  <div style={{ alignSelf: "stretch", height: 145, position: "relative", overflow: "hidden", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start", display: "flex" }}>
-                    {/* Horizontal Grid lines */}
-                    <div style={{ alignSelf: "stretch", height: 1, background: "#E7EBF2" }} />
-                    <div style={{ alignSelf: "stretch", height: 1, background: "#E7EBF2" }} />
-                    <div style={{ alignSelf: "stretch", height: 1, background: "#E7EBF2" }} />
-                    <div style={{ alignSelf: "stretch", height: 1, background: "#E7EBF2" }} />
-                    <div style={{ alignSelf: "stretch", height: 1, background: "#E7EBF2" }} />
-
-                    {/* Dynamic SVG Area & Path */}
-                    <svg
-                      viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                      className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
-                      preserveAspectRatio="none"
-                    >
-                      <defs>
-                        <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#5145D8" stopOpacity="0.22" />
-                          <stop offset="100%" stopColor="#5145D8" stopOpacity="0.01" />
-                        </linearGradient>
-                      </defs>
-                      <path d={areaD} fill="url(#chartGradient)" />
-                      <path d={pathD} fill="none" stroke="#5145D8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-
-                    {/* Active Point Indicator at latest hour */}
-                    {svgPoints.length > 0 && (
-                      <>
-                        <div
-                          style={{
-                            width: 10,
-                            height: 10,
-                            left: `${(svgPoints[svgPoints.length - 1].x / chartWidth) * 98}%`,
-                            top: `${svgPoints[svgPoints.length - 1].y}px`,
-                            position: "absolute",
-                            background: "#5145D8",
-                            borderRadius: 9999,
-                            border: "2.5px white solid",
-                            transform: "translate(-50%, -50%)",
-                            boxShadow: "0 0 10px rgba(81, 69, 216, 0.5)",
-                          }}
-                        />
-                        <div
-                          style={{
-                            paddingLeft: 9,
-                            paddingRight: 9,
-                            paddingTop: 5,
-                            paddingBottom: 5,
-                            right: 14,
-                            top: 8,
-                            position: "absolute",
-                            background: "#5145D8",
-                            borderRadius: 6,
-                            justifyContent: "flex-start",
-                            alignItems: "flex-start",
-                            display: "inline-flex",
-                          }}
-                        >
-                          <div style={{ color: "white", fontSize: 10, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                            {formatNumber(metrics.votedCount)} peserta hadir
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {/* X Axis labels */}
-                  <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "flex-start", display: "inline-flex" }}>
-                    {hourlyPoints.map((p) => (
-                      <div key={p.hour} style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400" }}>
-                        {p.hour}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Chart footer */}
-              <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                <div style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 6, display: "flex" }}>
-                  <div style={{ width: 6, height: 6, background: "#5145D8", borderRadius: 9999 }} />
-                  <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    Peserta hadir
-                  </div>
-                </div>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  Data tersinkronisasi langsung dengan presensi SQLite
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Kehadiran per Angkatan */}
-            <div
-              style={{
-                flex: "1 1 0",
-                height: 280,
-                padding: 22,
-                background: "white",
-                overflow: "hidden",
-                borderRadius: 12,
-                outline: "1px #E7EBF2 solid",
-                outlineOffset: "-1px",
-                flexDirection: "column",
-                justifyContent: "flex-start",
-                alignItems: "flex-start",
-                gap: 17,
-                display: "inline-flex",
-              }}
-            >
-              <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                <div style={{ color: "#17223B", fontSize: 16, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                  Kehadiran per angkatan
-                </div>
-                <Users className="w-4 h-4 text-slate-400" />
-              </div>
-              <div style={{ color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                Distribusi kehadiran peserta berdasarkan tahun angkatan mahasiswa
-              </div>
-
-              {/* Progress bars */}
-              <div style={{ alignSelf: "stretch", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 14, display: "flex" }}>
-                {angkatanStats.map((ang) => (
-                  <div key={ang.year} style={{ alignSelf: "stretch", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 7, display: "flex" }}>
-                    <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "flex-start", display: "inline-flex" }}>
-                      <div style={{ color: "#17223B", fontSize: 11, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                        {ang.label}
-                      </div>
-                      <div style={{ color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                        {formatNumber(ang.count)} peserta  ·  {ang.percentage}%
-                      </div>
-                    </div>
-                    <div style={{ alignSelf: "stretch", height: 5, background: "#EFEDFF", overflow: "hidden", borderRadius: 3, justifyContent: "flex-start", alignItems: "flex-start", display: "inline-flex" }}>
-                      <div
-                        style={{
-                          width: `${Math.min(100, Math.max(5, ang.percentage))}%`,
-                          height: 5,
-                          background: "#5145D8",
-                          borderRadius: 3,
-                          transition: "width 0.6s ease-in-out",
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Row: Verifikasi KTM Table & Rekap */}
-          <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "flex-start", gap: 24, display: "inline-flex" }}>
-            {/* Left: Verifikasi KTM Table */}
-            <div
-              style={{
-                width: 884,
-                minHeight: 360,
-                background: "white",
-                overflow: "hidden",
-                borderRadius: 12,
-                outline: "1px #E7EBF2 solid",
-                outlineOffset: "-1px",
-                flexDirection: "column",
-                justifyContent: "flex-start",
-                alignItems: "flex-start",
-                display: "inline-flex",
-              }}
-            >
-              {/* Table Header */}
-              <div style={{ alignSelf: "stretch", height: 65, paddingLeft: 20, paddingRight: 20, overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                <div style={{ overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 5, display: "inline-flex" }}>
-                  <div style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 8, display: "inline-flex" }}>
-                    <div style={{ color: "#17223B", fontSize: 16, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                      Presensi &amp; Verifikasi KTM
-                    </div>
-                    <div style={{ paddingLeft: 9, paddingRight: 9, paddingTop: 4, paddingBottom: 4, background: "#EFEDFF", borderRadius: 100, justifyContent: "flex-start", alignItems: "center", gap: 5, display: "flex" }}>
-                      <div style={{ color: "#5145D8", fontSize: 10, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                        {formatNumber(metrics.unverifiedCount)} menunggu
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    Cocokkan identitas KTM dengan data peserta sebelum menyetujui.
-                  </div>
-                </div>
-
-                <Link
-                  href="/students"
-                  style={{ overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 6, display: "flex", textDecoration: "none" }}
-                  className="hover:opacity-80 transition-opacity"
-                >
-                  <div style={{ color: "#5145D8", fontSize: 11, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    Lihat semua
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#5145D8]" />
-                </Link>
-              </div>
-
-              {/* Table Column Headings */}
-              <div
-                style={{
-                  alignSelf: "stretch",
-                  height: 32,
-                  paddingLeft: 20,
-                  paddingRight: 20,
-                  background: "#F9FAFD",
-                  overflow: "hidden",
-                  borderTop: "1px #E7EBF2 solid",
-                  borderBottom: "1px #E7EBF2 solid",
-                  justifyContent: "flex-start",
-                  alignItems: "center",
-                  gap: 14,
-                  display: "inline-flex",
-                }}
-              >
-                <div style={{ width: 258, color: "#748096", fontSize: 9, fontFamily: "Inter", fontWeight: "600", letterSpacing: 0.7, wordWrap: "break-word" }}>
-                  MAHASISWA
-                </div>
-                <div style={{ width: 112, color: "#748096", fontSize: 9, fontFamily: "Inter", fontWeight: "600", letterSpacing: 0.7, wordWrap: "break-word" }}>
-                  BERKAS
-                </div>
-                <div style={{ width: 92, color: "#748096", fontSize: 9, fontFamily: "Inter", fontWeight: "600", letterSpacing: 0.7, wordWrap: "break-word" }}>
-                  DIAJUKAN
-                </div>
-                <div style={{ flex: "1 1 0", color: "#748096", fontSize: 9, fontFamily: "Inter", fontWeight: "600", letterSpacing: 0.7, wordWrap: "break-word" }}>
-                  STATUS
-                </div>
-                <div style={{ width: 68, color: "#748096", fontSize: 9, fontFamily: "Inter", fontWeight: "600", letterSpacing: 0.7, wordWrap: "break-word" }}>
-                  AKSI
-                </div>
-              </div>
-
-              {/* Table Rows */}
-              {verificationRows.map((row) => (
-                <div
-                  key={row.id + row.nim}
-                  style={{
-                    alignSelf: "stretch",
-                    height: 57,
-                    paddingLeft: 20,
-                    paddingRight: 20,
-                    overflow: "hidden",
-                    borderBottom: "1px #E7EBF2 solid",
-                    justifyContent: "flex-start",
-                    alignItems: "center",
-                    gap: 14,
-                    display: "inline-flex",
-                  }}
-                  className="hover:bg-slate-50/80 transition-colors"
-                >
-                  {/* Mahasiswa Info */}
-                  <div style={{ width: 258, overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 10, display: "flex" }}>
-                    <div style={{ width: 30, height: 30, background: "#F9FAFD", overflow: "hidden", borderRadius: 100, justifyContent: "center", alignItems: "center", display: "flex" }}>
-                      <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                        {getInitials(row.name)}
-                      </div>
-                    </div>
-                    <div style={{ overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 4, display: "inline-flex" }}>
-                      <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                        {row.name}
-                      </div>
-                      <div style={{ color: "#748096", fontSize: 9, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                        {row.nim} · {row.prodi}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Berkas / Lihat KTM button */}
-                  <button
-                    onClick={() => setSelectedStudentForKtm(row)}
-                    style={{
-                      width: 112,
-                      overflow: "hidden",
-                      justifyContent: "flex-start",
-                      alignItems: "center",
-                      gap: 6,
-                      display: "flex",
-                      background: "transparent",
-                      border: "none",
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                    className="hover:underline"
-                  >
-                    <CreditCard className="w-3.5 h-3.5 text-[#5145D8]" />
-                    <div style={{ color: "#5145D8", fontSize: 11, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                      Lihat KTM
-                    </div>
-                  </button>
-
-                  {/* Diajukan Time */}
-                  <div style={{ width: 92, color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    {row.time}
-                  </div>
-
-                  {/* Status Pill */}
-                  <div style={{ flex: "1 1 0", overflow: "hidden", justifyContent: "flex-start", alignItems: "flex-start", display: "flex" }}>
-                    {row.status === "Terverifikasi" || row.isAttended ? (
-                      <div style={{ paddingLeft: 9, paddingRight: 9, paddingTop: 4, paddingBottom: 4, background: "#EAF7F1", borderRadius: 100, justifyContent: "flex-start", alignItems: "center", gap: 5, display: "flex" }}>
-                        <div style={{ width: 5, height: 5, background: "#178267", borderRadius: 9999 }} />
-                        <div style={{ color: "#178267", fontSize: 10, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                          Hadir
-                        </div>
-                      </div>
-                    ) : row.status === "Perlu perbaikan" ? (
-                      <div style={{ paddingLeft: 9, paddingRight: 9, paddingTop: 4, paddingBottom: 4, background: "#FFF5E2", borderRadius: 100, justifyContent: "flex-start", alignItems: "center", gap: 5, display: "flex" }}>
-                        <div style={{ width: 5, height: 5, background: "#A56B17", borderRadius: 9999 }} />
-                        <div style={{ color: "#A56B17", fontSize: 10, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                          Perlu perbaikan
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ paddingLeft: 9, paddingRight: 9, paddingTop: 4, paddingBottom: 4, background: "#EFEDFF", borderRadius: 100, justifyContent: "flex-start", alignItems: "center", gap: 5, display: "flex" }}>
-                        <div style={{ width: 5, height: 5, background: "#5145D8", borderRadius: 9999 }} />
-                        <div style={{ color: "#5145D8", fontSize: 10, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                          Menunggu
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Aksi / Tinjau button */}
-                  <button
-                    onClick={() => setSelectedStudentForReview(row)}
-                    style={{
-                      width: 68,
-                      overflow: "hidden",
-                      justifyContent: "flex-start",
-                      alignItems: "center",
-                      gap: 4,
-                      display: "flex",
-                      background: "transparent",
-                      border: "none",
-                      cursor: "pointer",
-                    }}
-                    className="hover:opacity-75 transition-opacity"
-                  >
-                    <div style={{ color: "#5145D8", fontSize: 11, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                      Tinjau
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-[#5145D8]" />
-                  </button>
-                </div>
-              ))}
-
-              {/* Table Footer */}
-              <div style={{ alignSelf: "stretch", height: 35, paddingLeft: 20, paddingRight: 20, overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  {verificationRows.length} peserta ditampilkan dari data mahasiswa
-                </div>
-                <div style={{ color: "#A56B17", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  Siap diverifikasi oleh Panitia Debat
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Rekap Kehadiran */}
-            <div
-              id="rekap-section"
-              style={{
-                flex: "1 1 0",
-                height: 360,
-                padding: 22,
-                background: "white",
-                overflow: "hidden",
-                borderRadius: 12,
-                outline: "1px #E7EBF2 solid",
-                outlineOffset: "-1px",
-                flexDirection: "column",
-                justifyContent: "flex-start",
-                alignItems: "flex-start",
-                gap: 17,
-                display: "inline-flex",
-              }}
-            >
-              <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                <div style={{ color: "#17223B", fontSize: 16, fontFamily: "Inter", fontWeight: "700", wordWrap: "break-word" }}>
-                  Rekap kehadiran
-                </div>
-                <FileSpreadsheet className="w-4 h-4 text-slate-400" />
-              </div>
-
-              {/* Distribution status bar */}
-              <div style={{ alignSelf: "stretch", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 10, display: "flex" }}>
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "baseline", display: "inline-flex" }}>
-                  <div style={{ color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    Distribusi status kehadiran peserta
-                  </div>
-                  <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.totalDpt)} Peserta
-                  </div>
-                </div>
-
-                {/* 3-colored bar */}
-                <div style={{ alignSelf: "stretch", height: 10, overflow: "hidden", borderRadius: 5, justifyContent: "flex-start", alignItems: "flex-start", gap: 3, display: "inline-flex" }}>
-                  <div
-                    style={{
-                      width: `${Math.max(5, votedPct)}%`,
-                      height: 10,
-                      background: "#5145D8",
-                      transition: "width 0.5s",
-                    }}
-                    title={`Sudah hadir di aula: ${votedPct}%`}
-                  />
-                  <div
-                    style={{
-                      width: `${Math.max(3, verifiedNotVotedPct)}%`,
-                      height: 10,
-                      background: "#AAA5EE",
-                      transition: "width 0.5s",
-                    }}
-                    title={`Terdaftar, belum hadir: ${verifiedNotVotedPct}%`}
-                  />
-                  <div
-                    style={{
-                      flex: "1 1 0",
-                      height: 10,
-                      background: "#DFE3ED",
-                    }}
-                    title={`Belum konfirmasi / presensi: ${unverifiedPct}%`}
-                  />
-                </div>
-              </div>
-
-              {/* Status List */}
-              <div style={{ alignSelf: "stretch", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 13, display: "flex" }}>
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 8, display: "inline-flex" }}>
-                  <div style={{ width: 7, height: 7, background: "#5145D8", borderRadius: 9999 }} />
-                  <div style={{ flex: "1 1 0", color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    Sudah hadir di aula
-                  </div>
-                  <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.votedCount)}
-                  </div>
-                  <div style={{ width: 32, textAlign: "right", color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    {votedPct}%
-                  </div>
-                </div>
-
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 8, display: "inline-flex" }}>
-                  <div style={{ width: 7, height: 7, background: "#AAA5EE", borderRadius: 9999 }} />
-                  <div style={{ flex: "1 1 0", color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    Terdaftar, belum hadir
-                  </div>
-                  <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.verifiedNotVoted)}
-                  </div>
-                  <div style={{ width: 32, textAlign: "right", color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    {verifiedNotVotedPct}%
-                  </div>
-                </div>
-
-                <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "flex-start", alignItems: "center", gap: 8, display: "inline-flex" }}>
-                  <div style={{ width: 7, height: 7, background: "#DFE3ED", borderRadius: 9999 }} />
-                  <div style={{ flex: "1 1 0", color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                    Belum presensi / konfirmasi
-                  </div>
-                  <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    {formatNumber(metrics.unverifiedCount)}
-                  </div>
-                  <div style={{ width: 32, textAlign: "right", color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "500", wordWrap: "break-word" }}>
-                    {unverifiedPct}%
-                  </div>
-                </div>
-              </div>
-
-              {/* Ketertiban & Kapasitas Box */}
-              <div
-                style={{
-                  alignSelf: "stretch",
-                  padding: 12,
-                  background: "#F9FAFD",
-                  overflow: "hidden",
-                  borderRadius: 8,
-                  justifyContent: "flex-start",
-                  alignItems: "flex-start",
-                  gap: 9,
-                  display: "inline-flex",
-                }}
-              >
-                <ShieldCheck className="w-4 h-4 text-[#178267] flex-shrink-0 mt-0.5" />
-                <div style={{ flex: "1 1 0", overflow: "hidden", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start", gap: 4, display: "inline-flex" }}>
-                  <div style={{ alignSelf: "stretch", color: "#17223B", fontSize: 11, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    Ketertiban &amp; Kuota Acara Terjaga
-                  </div>
-                  <div style={{ alignSelf: "stretch", color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", lineHeight: 1.4, wordWrap: "break-word" }}>
-                    Sistem memastikan setiap peserta debat terverifikasi resmi dan kapasitas ruangan terpantau real-time.
-                  </div>
-                </div>
-              </div>
-
-              {/* Rekap export action */}
-              <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex" }}>
-                <div style={{ color: "#748096", fontSize: 10, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-                  Rekap kehadiran peserta • CSV
-                </div>
-                <button
-                  onClick={handleDownloadReport}
-                  style={{
-                    height: 38,
-                    paddingLeft: 14,
-                    paddingRight: 14,
-                    background: "white",
-                    borderRadius: 8,
-                    outline: "1px #E7EBF2 solid",
-                    outlineOffset: "-1px",
-                    justifyContent: "flex-start",
-                    alignItems: "center",
-                    gap: 8,
-                    display: "flex",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
-                  className="hover:bg-slate-50 transition-colors active:scale-95"
-                >
-                  <Download className="w-3.5 h-3.5 text-[#5145D8]" />
-                  <div style={{ color: "#17223B", fontSize: 12, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-                    Ekspor rekap
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Footer Bar */}
-          <div style={{ alignSelf: "stretch", overflow: "hidden", justifyContent: "space-between", alignItems: "center", display: "inline-flex", paddingTop: 12 }}>
-            <div style={{ color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "400", wordWrap: "break-word" }}>
-              Panel Panitia • Data kehadiran peserta tersinkronisasi langsung dengan presensi SQLite ITERA.
-            </div>
-            <div style={{ color: "#748096", fontSize: 11, fontFamily: "Inter", fontWeight: "600", wordWrap: "break-word" }}>
-              DEBAT PUBLIK / KM ITERA
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* MODAL 1: Tinjau & Verifikasi Mahasiswa */}
-      {selectedStudentForReview && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-5 bg-gradient-to-r from-indigo-900 to-indigo-700 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base">Tinjau Identitas Peserta Debat</h3>
-                <p className="text-xs text-indigo-200">Verifikasi berkas &amp; status kehadiran</p>
-              </div>
+        {/* Tab Controls & Filter */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            {/* Tabs */}
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
               <button
-                onClick={() => setSelectedStudentForReview(null)}
-                className="text-white/80 hover:text-white p-1 rounded-lg"
+                onClick={() => setActiveTab("attendance")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                  activeTab === "attendance"
+                    ? "bg-white text-indigo-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
               >
-                <X className="w-5 h-5" />
+                Daftar Hadir Sesi Ini ({attendances.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("students")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                  activeTab === "students"
+                    ? "bg-white text-indigo-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Data Mahasiswa / DPT ({totalDpt})
+              </button>
+              <button
+                onClick={() => setActiveTab("sessions")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                  activeTab === "sessions"
+                    ? "bg-white text-indigo-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Semua Sesi ({sessions.length})
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
-              <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <div className="w-12 h-12 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-base">
-                  {getInitials(selectedStudentForReview.name)}
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">{selectedStudentForReview.name}</h4>
-                  <p className="text-xs text-indigo-600 font-mono font-semibold">{selectedStudentForReview.nim}</p>
-                  <p className="text-xs text-slate-500">{selectedStudentForReview.prodi}</p>
-                </div>
-              </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Waktu Kedatangan</span>
-                  <span className="font-semibold text-slate-800">{selectedStudentForReview.time}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Status Saat Ini</span>
-                  <span className="font-semibold text-indigo-600">{selectedStudentForReview.status}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Sesi Acara</span>
-                  <span className="font-semibold text-slate-800">{currentSession?.title || "Sesi Utama"}</span>
-                </div>
-              </div>
-
-              <div className="pt-2 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    showToast("info", `Catatan perbaikan dikirim untuk ${selectedStudentForReview.name}.`);
-                    setSelectedStudentForReview(null);
-                  }}
-                  className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  Minta Perbaikan
-                </button>
-                <button
-                  type="button"
-                  disabled={verifyLoading}
-                  onClick={() => executeVerify(selectedStudentForReview.nim, selectedStudentForReview.name)}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#5145D8] text-white text-xs font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2"
-                >
-                  {verifyLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Setujui Hadir di Aula
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: Lihat KTM Virtual Mahasiswa */}
-      {selectedStudentForKtm && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-indigo-400" />
-                <span className="text-sm font-bold">Kartu Tanda Mahasiswa (KTM)</span>
-              </div>
-              <button
-                onClick={() => setSelectedStudentForKtm(null)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Simulated ITERA Student ID Card */}
-            <div className="p-6 flex flex-col items-center">
-              <div className="w-full bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#312E81] text-white p-5 rounded-2xl shadow-xl relative overflow-hidden border border-slate-700">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl" />
-                <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-                  <div>
-                    <h5 className="font-extrabold text-[12px] tracking-wider text-amber-400 leading-tight">
-                      INSTITUT TEKNOLOGI SUMATERA
-                    </h5>
-                    <p className="text-[9px] text-slate-300 tracking-widest uppercase">KARTU TANDA MAHASISWA</p>
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-indigo-600/60 flex items-center justify-center font-bold text-xs">
-                    ITERA
-                  </div>
-                </div>
-
-                <div className="flex gap-4 items-center">
-                  <div className="w-20 h-24 bg-slate-800 rounded-lg border-2 border-white/20 flex flex-col items-center justify-center overflow-hidden flex-shrink-0">
-                    <span className="text-2xl font-bold text-indigo-300">
-                      {getInitials(selectedStudentForKtm.name)}
-                    </span>
-                    <span className="text-[8px] text-slate-400 mt-1">PASFOTO</span>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] text-indigo-300 font-semibold uppercase">Nama Lengkap</p>
-                    <p className="text-sm font-bold text-white tracking-wide">{selectedStudentForKtm.name}</p>
-                    <p className="text-[10px] text-indigo-300 font-semibold uppercase pt-1">NIM / Program Studi</p>
-                    <p className="text-xs font-mono font-bold text-amber-300">{selectedStudentForKtm.nim}</p>
-                    <p className="text-[11px] text-slate-200">{selectedStudentForKtm.prodi}</p>
-                  </div>
-                </div>
-
-                {/* Simulated Barcode */}
-                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
-                  <div className="flex gap-0.5 items-center">
-                    {[1, 2, 4, 2, 1, 3, 2, 4, 1, 3, 2, 1, 4, 2, 3, 1, 2, 4, 1, 2].map((w, idx) => (
-                      <div key={idx} className="bg-white/80 h-7" style={{ width: `${w * 1.5}px` }} />
-                    ))}
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">{selectedStudentForKtm.nim}</span>
-                </div>
-              </div>
-
-              <div className="mt-5 w-full flex gap-3">
-                <button
-                  onClick={() => setSelectedStudentForKtm(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-                >
-                  Tutup
-                </button>
-                <button
-                  onClick={() => {
-                    const row = selectedStudentForKtm;
-                    setSelectedStudentForKtm(null);
-                    setSelectedStudentForReview(row);
-                  }}
-                  className="flex-1 py-2.5 rounded-xl bg-[#5145D8] text-white text-xs font-bold hover:bg-indigo-700 transition-colors"
-                >
-                  Lanjut Presensi
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: Presensi Cepat NIM */}
-      {isQuickVerifyOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-5 bg-[#5145D8] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-white" />
-                <h3 className="font-bold text-base">Presensi Cepat KTM Peserta Debat</h3>
-              </div>
-              <button
-                onClick={() => setIsQuickVerifyOpen(false)}
-                className="text-white/80 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (quickNim.trim()) executeVerify(quickNim.trim());
-              }}
-              className="p-6 space-y-4"
-            >
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Nomor Induk Mahasiswa (NIM)
-                </label>
+            {/* Search Input & Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[200px] flex-1 sm:flex-initial">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  autoFocus
-                  placeholder="Contoh: 123140018"
-                  value={quickNim}
-                  onChange={(e) => setQuickNim(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 text-base font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#5145D8] focus:border-[#5145D8]"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari NIM atau Nama..."
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
                 />
-                <p className="text-[11px] text-slate-400 mt-1.5">
-                  Ketik NIM mahasiswa atau pindai barcode kartu identitas
-                </p>
               </div>
 
-              {currentSession && (
-                <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl text-xs text-indigo-900 flex items-center justify-between">
-                  <span>Sesi Acara:</span>
-                  <span className="font-bold">{currentSession.title}</span>
-                </div>
+              {activeTab === "attendance" && currentSession && (
+                <a
+                  href={`/api/sessions/${currentSession.id}/attendance?format=csv`}
+                  download
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Ekspor CSV</span>
+                </a>
               )}
 
-              <div className="pt-2 flex gap-3">
+              {activeTab === "students" && (
+                <>
+                  <button
+                    onClick={() => setShowAddStudentModal(true)}
+                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Tambah Mahasiswa</span>
+                  </button>
+                  <button
+                    onClick={() => setShowImportModal(true)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Import Data</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* TAB 1: DAFTAR HADIR SESI INI */}
+        {activeTab === "attendance" && (
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Peserta yang Sudah Hadir</h3>
+                <p className="text-xs text-slate-500">
+                  {filteredAttendances.length} mahasiswa tercatat pada sesi ini
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="py-3 px-4 w-12 text-center">No</th>
+                    <th className="py-3 px-4">NIM</th>
+                    <th className="py-3 px-4">Nama Mahasiswa</th>
+                    <th className="py-3 px-4">Program Studi</th>
+                    <th className="py-3 px-4">Angkatan</th>
+                    <th className="py-3 px-4">Waktu Presensi</th>
+                    <th className="py-3 px-4 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {filteredAttendances.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-slate-400">
+                        <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                        <p className="font-semibold">Belum ada data kehadiran pada sesi ini</p>
+                        <p className="text-[11px] mt-0.5">
+                          Arahkan barcode scanner ke KTM atau ketik NIM di atas untuk mencatat presensi.
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredAttendances.map((att, index) => (
+                      <tr key={att.id || att.nim} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-4 text-center font-bold text-slate-400">{index + 1}</td>
+                        <td className="py-3 px-4 font-mono font-bold text-indigo-700">{att.nim}</td>
+                        <td className="py-3 px-4 font-semibold text-slate-900">{att.name}</td>
+                        <td className="py-3 px-4 text-slate-600">{getProdiFromNim(att.nim)}</td>
+                        <td className="py-3 px-4 text-slate-600">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-[11px]">
+                            {getAngkatanFromNim(att.nim)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-slate-500 font-mono">
+                          {att.scanned_at ? att.scanned_at.split(" ")[1] || att.scanned_at : "-"}
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <button
+                            onClick={() => handleDeleteAttendance(att.nim, att.name)}
+                            title="Batalkan presensi ini"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: DATA MAHASISWA MASTER / DPT */}
+        {activeTab === "students" && (
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Daftar Pemilih Tetap (DPT) / Mahasiswa</h3>
+                <p className="text-xs text-slate-500">
+                  {filteredStudents.length} mahasiswa terdaftar di database
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="py-3 px-4 w-12 text-center">No</th>
+                    <th className="py-3 px-4">NIM</th>
+                    <th className="py-3 px-4">Nama Mahasiswa</th>
+                    <th className="py-3 px-4">Program Studi</th>
+                    <th className="py-3 px-4">Angkatan</th>
+                    <th className="py-3 px-4 text-center">Status Sesi Aktif</th>
+                    <th className="py-3 px-4 text-center">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {loadingStudents ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-slate-400">
+                        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-600" />
+                        <p className="font-semibold">Memuat master data mahasiswa...</p>
+                      </td>
+                    </tr>
+                  ) : filteredStudents.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-slate-400">
+                        <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                        <p className="font-semibold">Tidak ada mahasiswa yang cocok</p>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredStudents.map((st, index) => {
+                      const isAttended = attendedNims.has(st.nim);
+                      return (
+                        <tr key={st.id || st.nim} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-4 text-center font-bold text-slate-400">{index + 1}</td>
+                          <td className="py-3 px-4 font-mono font-bold text-slate-900">{st.nim}</td>
+                          <td className="py-3 px-4 font-semibold text-slate-900">{st.name}</td>
+                          <td className="py-3 px-4 text-slate-600">{getProdiFromNim(st.nim)}</td>
+                          <td className="py-3 px-4 text-slate-600">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-[11px]">
+                              {getAngkatanFromNim(st.nim)}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            {isAttended ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                                <Check className="w-3 h-3" /> Hadir
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">
+                                Belum
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            {!isAttended ? (
+                              <button
+                                onClick={() => handleScanSubmit(undefined, st.nim)}
+                                disabled={scanLoading || !currentSession}
+                                className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 text-xs font-bold transition-all disabled:opacity-50"
+                              >
+                                Tandai Hadir
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleDeleteAttendance(st.nim, st.name)}
+                                className="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-bold transition-colors"
+                              >
+                                Batalkan
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: MANAJEMEN SESI */}
+        {activeTab === "sessions" && (
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Daftar Sesi Acara</h3>
+                <p className="text-xs text-slate-500">Kelola sesi presensi dan acara</p>
+              </div>
+              <button
+                onClick={() => setShowNewSessionModal(true)}
+                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Buat Sesi Baru</span>
+              </button>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {sessions.map((ses) => (
+                <div
+                  key={ses.id}
+                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-bold text-slate-900 text-sm">{ses.title}</h4>
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                          ses.status === "active"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {ses.status === "active" ? "Aktif" : "Ditutup"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-slate-500 mt-1">
+                      <span>📅 {ses.date}</span>
+                      <span>👥 {ses.total_attendance || 0} Hadir</span>
+                      {ses.note && <span>📝 {ses.note}</span>}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {currentSession?.id !== ses.id && (
+                      <button
+                        onClick={() => {
+                          setCurrentSession(ses);
+                          loadDashboardData(ses.id);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                      >
+                        Pilih Sesi Ini
+                      </button>
+                    )}
+                    <a
+                      href={`/api/sessions/${ses.id}/attendance?format=csv`}
+                      download
+                      className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>CSV</span>
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* MODAL: Tambah Mahasiswa Manual */}
+      {showAddStudentModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="font-bold text-sm">Tambah Mahasiswa Baru ke DPT</h3>
+              <button onClick={() => setShowAddStudentModal(false)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAddStudent} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">NIM Mahasiswa</label>
+                <input
+                  type="text"
+                  required
+                  value={newNim}
+                  onChange={(e) => setNewNim(e.target.value)}
+                  placeholder="Contoh: 121140089"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap</label>
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Contoh: Budi Santoso"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                />
+              </div>
+              <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsQuickVerifyOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                  onClick={() => setShowAddStudentModal(false)}
+                  className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  disabled={verifyLoading || !quickNim.trim()}
-                  className="flex-1 py-2.5 rounded-xl bg-[#5145D8] text-white text-xs font-bold hover:bg-indigo-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                  disabled={addStudentLoading}
+                  className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors disabled:opacity-50"
                 >
-                  {verifyLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Presensi &amp; Masuk Aula
-                    </>
-                  )}
+                  {addStudentLoading ? "Menyimpan..." : "Simpan Mahasiswa"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Import Mahasiswa */}
+      {showImportModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="font-bold text-sm">Import Data Mahasiswa</h3>
+              <button onClick={() => setShowImportModal(false)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-xs text-slate-600">
+                Tempelkan data mahasiswa dengan format <strong>NIM,Nama</strong> per baris (atau salin langsung dari kolom Excel):
+              </p>
+              <textarea
+                rows={8}
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder={"121140001,Ahmad Fauzi\n121140002,Bambang Pamungkas\n122140015,Citra Lestari"}
+                className="w-full p-3 font-mono text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+              />
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowImportModal(false)}
+                  className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  onClick={handleBulkImport}
+                  disabled={importLoading || !importText.trim()}
+                  className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors disabled:opacity-50"
+                >
+                  {importLoading ? "Mengimpor..." : "Proses Import"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Buat Sesi Baru */}
+      {showNewSessionModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="font-bold text-sm">Buat Sesi Presensi Baru</h3>
+              <button onClick={() => setShowNewSessionModal(false)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateSession} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Nama / Judul Acara</label>
+                <input
+                  type="text"
+                  required
+                  value={sessionTitle}
+                  onChange={(e) => setSessionTitle(e.target.value)}
+                  placeholder="Contoh: Debat Publik Calon Ketua BEM"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Tanggal</label>
+                <input
+                  type="date"
+                  required
+                  value={sessionDate}
+                  onChange={(e) => setSessionDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Catatan (Opsional)</label>
+                <input
+                  type="text"
+                  value={sessionNote}
+                  onChange={(e) => setSessionNote(e.target.value)}
+                  placeholder="Contoh: Gedung Kuliah Umum (GKU) Lantai 3"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewSessionModal(false)}
+                  className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
+                >
+                  Buat Sesi
                 </button>
               </div>
             </form>
