@@ -1,6 +1,4 @@
-import { DatabaseSync } from "node:sqlite";
-import path from "node:path";
-import fs from "node:fs";
+import { Pool, PoolConfig } from "pg";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 
@@ -37,149 +35,164 @@ export interface Admin {
   created_at: string;
 }
 
-let dbInstance: DatabaseSync | null = null;
-
-export function getDb(): DatabaseSync {
-  if (dbInstance) {
-    return dbInstance;
-  }
-
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-
-  const dbPath = path.join(dataDir, "presensi.sqlite");
-  const db = new DatabaseSync(dbPath);
-
-  // Enable WAL and Foreign Keys
-  db.exec("PRAGMA journal_mode = WAL;");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  initSchema(db);
-  seedInitialData(db);
-
-  dbInstance = db;
-  return db;
+declare global {
+  // eslint-disable-next-line no-var
+  var pgPool: Pool | undefined;
+  // eslint-disable-next-line no-var
+  var pgInitPromise: Promise<void> | undefined;
 }
 
-function initSchema(db: DatabaseSync) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS admins (
-      id TEXT PRIMARY KEY,
-      email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      name TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS students (
-      id TEXT PRIMARY KEY,
-      nim TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      date TEXT NOT NULL,
-      note TEXT,
-      status TEXT CHECK(status IN ('active', 'closed')) DEFAULT 'active',
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS attendance (
-      id TEXT PRIMARY KEY,
-      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-      nim TEXT NOT NULL,
-      name TEXT NOT NULL,
-      scanned_at TEXT DEFAULT (datetime('now', 'localtime')),
-      UNIQUE(session_id, nim)
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_students_nim ON students(nim);
-    CREATE INDEX IF NOT EXISTS idx_attendance_session ON attendance(session_id);
-    CREATE INDEX IF NOT EXISTS idx_attendance_nim ON attendance(nim);
-  `);
-}
-
-function seedInitialData(db: DatabaseSync) {
-  // Check if admin exists
-  const checkAdmin = db.prepare("SELECT count(*) as count FROM admins");
-  const adminRow = checkAdmin.get() as { count: number };
-
-  if (adminRow.count === 0) {
-    const defaultPasswordHash = bcrypt.hashSync("admin123", 10);
-    const insertAdmin = db.prepare(`
-      INSERT INTO admins (id, email, password_hash, name, created_at)
-      VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
-    `);
-    insertAdmin.run(
-      crypto.randomUUID(),
-      "admin@presensi.ac.id",
-      defaultPasswordHash,
-      "Administrator Utama"
-    );
+export function getPool(): Pool {
+  if (globalThis.pgPool) {
+    return globalThis.pgPool;
   }
 
-  // Check if students exist
-  const checkStudents = db.prepare("SELECT count(*) as count FROM students");
-  const studentRow = checkStudents.get() as { count: number };
+  const poolConfig: PoolConfig = process.env.DATABASE_URL
+    ? {
+        connectionString: process.env.DATABASE_URL,
+      }
+    : {
+        host: process.env.POSTGRES_HOST || process.env.PGHOST || "localhost",
+        port: Number(process.env.POSTGRES_PORT || process.env.PGPORT || 5432),
+        user: process.env.POSTGRES_USER || process.env.PGUSER || "postgres",
+        password: process.env.POSTGRES_PASSWORD || process.env.PGPASSWORD || "postgres",
+        database: process.env.POSTGRES_DB || process.env.PGDATABASE || "presensi_db",
+      };
 
-  if (studentRow.count === 0) {
-    const insertStudent = db.prepare(`
-      INSERT INTO students (id, nim, name, created_at)
-      VALUES (?, ?, ?, datetime('now', 'localtime'))
-    `);
+  const pool = new Pool({
+    ...poolConfig,
+    max: 20,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+  });
 
-    const initialStudents = [
-      { nim: "220101001", name: "Ahmad Rizky Pratama" },
-      { nim: "220101002", name: "Bunga Citra Lestari" },
-      { nim: "220101003", name: "Candra Wijaya" },
-      { nim: "220101004", name: "Dewi Sartika Putri" },
-      { nim: "220101005", name: "Eko Prasetyo Nugroho" },
-      { nim: "220101006", name: "Fajar Maulana" },
-      { nim: "220101007", name: "Gita Gutawa Nurhaliza" },
-      { nim: "220101008", name: "Hafidz Nur Syamsi" },
-      { nim: "220101009", name: "Indah Permatasari" },
-      { nim: "220101010", name: "Joko Supriyanto" },
-      { nim: "220101011", name: "Kirana Anindya" },
-      { nim: "220101012", name: "Lukman Hakim" },
-      { nim: "220101013", name: "Maya Safitri" },
-      { nim: "220101014", name: "Nanda Kurniawan" },
-      { nim: "220101015", name: "Olivia Rahmadhani" },
-    ];
+  globalThis.pgPool = pool;
+  return pool;
+}
 
-    for (const s of initialStudents) {
-      insertStudent.run(crypto.randomUUID(), s.nim, s.name);
+// Backwards-compatible alias
+export const getDb = getPool;
+
+export async function ensureDbInitialized(): Promise<void> {
+  if (globalThis.pgInitPromise) {
+    return globalThis.pgInitPromise;
+  }
+
+  globalThis.pgInitPromise = (async () => {
+    const pool = getPool();
+    const client = await pool.connect();
+    try {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS admins (
+          id VARCHAR(64) PRIMARY KEY,
+          email VARCHAR(255) UNIQUE NOT NULL,
+          password_hash VARCHAR(255) NOT NULL,
+          name VARCHAR(255) NOT NULL,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS students (
+          id VARCHAR(64) PRIMARY KEY,
+          nim VARCHAR(64) UNIQUE NOT NULL,
+          name VARCHAR(255) NOT NULL,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS sessions (
+          id VARCHAR(64) PRIMARY KEY,
+          title VARCHAR(255) NOT NULL,
+          date VARCHAR(32) NOT NULL,
+          note TEXT,
+          status VARCHAR(32) DEFAULT 'active',
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS attendance (
+          id VARCHAR(64) PRIMARY KEY,
+          session_id VARCHAR(64) NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+          nim VARCHAR(64) NOT NULL,
+          name VARCHAR(255) NOT NULL,
+          scanned_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(session_id, nim)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_students_nim ON students(nim);
+        CREATE INDEX IF NOT EXISTS idx_attendance_session ON attendance(session_id);
+        CREATE INDEX IF NOT EXISTS idx_attendance_nim ON attendance(nim);
+      `);
+
+      // Seed Admin
+      const adminCheck = await client.query("SELECT COUNT(*)::int as count FROM admins");
+      if (adminCheck.rows[0].count === 0) {
+        const defaultPasswordHash = bcrypt.hashSync("admin123", 10);
+        await client.query(
+          `INSERT INTO admins (id, email, password_hash, name)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (email) DO NOTHING`,
+          [crypto.randomUUID(), "admin@presensi.ac.id", defaultPasswordHash, "Administrator Utama"]
+        );
+      }
+
+      // Seed Students if empty
+      const studentCheck = await client.query("SELECT COUNT(*)::int as count FROM students");
+      if (studentCheck.rows[0].count === 0) {
+        const initialStudents = [
+          { nim: "220101001", name: "Ahmad Rizky Pratama" },
+          { nim: "220101002", name: "Bunga Citra Lestari" },
+          { nim: "220101003", name: "Candra Wijaya" },
+          { nim: "220101004", name: "Dewi Sartika Putri" },
+          { nim: "220101005", name: "Eko Prasetyo Nugroho" },
+          { nim: "220101006", name: "Fajar Maulana" },
+          { nim: "220101007", name: "Gita Gutawa Nurhaliza" },
+          { nim: "220101008", name: "Hafidz Nur Syamsi" },
+          { nim: "220101009", name: "Indah Permatasari" },
+          { nim: "220101010", name: "Joko Supriyanto" },
+          { nim: "220101011", name: "Kirana Anindya" },
+          { nim: "220101012", name: "Lukman Hakim" },
+          { nim: "220101013", name: "Maya Safitri" },
+          { nim: "220101014", name: "Nanda Kurniawan" },
+          { nim: "220101015", name: "Olivia Rahmadhani" },
+        ];
+
+        for (const s of initialStudents) {
+          await client.query(
+            `INSERT INTO students (id, nim, name) VALUES ($1, $2, $3) ON CONFLICT (nim) DO NOTHING`,
+            [crypto.randomUUID(), s.nim, s.name]
+          );
+        }
+      }
+
+      // Seed Session if empty
+      const sessionCheck = await client.query("SELECT COUNT(*)::int as count FROM sessions");
+      if (sessionCheck.rows[0].count === 0) {
+        const today = new Date().toISOString().split("T")[0];
+        const sessionId = crypto.randomUUID();
+        await client.query(
+          `INSERT INTO sessions (id, title, date, note, status) VALUES ($1, $2, $3, $4, 'active')`,
+          [sessionId, "Debat Publik Calon Ketua BEM KM ITERA", today, "Sesi presensi utama di Aula Gedung Kuliah Umum (GKU)"]
+        );
+
+        await client.query(
+          `INSERT INTO attendance (id, session_id, nim, name) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+          [crypto.randomUUID(), sessionId, "220101001", "Ahmad Rizky Pratama"]
+        );
+        await client.query(
+          `INSERT INTO attendance (id, session_id, nim, name) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+          [crypto.randomUUID(), sessionId, "220101002", "Bunga Citra Lestari"]
+        );
+      }
+    } finally {
+      client.release();
     }
-  }
+  })();
 
-  // Check if any session exists
-  const checkSessions = db.prepare("SELECT count(*) as count FROM sessions");
-  const sessionRow = checkSessions.get() as { count: number };
-
-  if (sessionRow.count === 0) {
-    const today = new Date().toISOString().split("T")[0];
-    const insertSession = db.prepare(`
-      INSERT INTO sessions (id, title, date, note, status, created_at)
-      VALUES (?, ?, ?, ?, 'active', datetime('now', 'localtime'))
-    `);
-    const sessionId = crypto.randomUUID();
-    insertSession.run(
-      sessionId,
-      "Kuliah Pemrograman Web - Pertemuan 1",
-      today,
-      "Sesi presensi perkuliahan regular di Lab Komputer"
-    );
-
-    // Add 2 initial attendance for demonstration
-    const insertAtt = db.prepare(`
-      INSERT INTO attendance (id, session_id, nim, name, scanned_at)
-      VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
-    `);
-    insertAtt.run(crypto.randomUUID(), sessionId, "220101001", "Ahmad Rizky Pratama");
-    insertAtt.run(crypto.randomUUID(), sessionId, "220101002", "Bunga Citra Lestari");
-  }
+  return globalThis.pgInitPromise;
 }
+
+export async function query<T = any>(text: string, params?: any[]): Promise<T[]> {
+  await ensureDbInitialized();
+  const pool = getPool();
+  const res = await pool.query(text, params);
+  return res.rows as T[];
+}
+

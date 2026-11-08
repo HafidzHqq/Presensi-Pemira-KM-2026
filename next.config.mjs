@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ["node:sqlite"],
+  output: "standalone",
+  serverExternalPackages: ["pg", "bcryptjs"],
 };
 
 export default nextConfig;

@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.gitignore
+.env*.local
+data
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+README.md
+PRD.md
+user_prompt_design.txt
