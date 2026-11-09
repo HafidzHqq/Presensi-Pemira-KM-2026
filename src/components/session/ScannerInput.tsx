@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Send, Loader2, Barcode, CheckCircle } from "lucide-react";
+import { Send, Loader2, Keyboard, CheckCircle } from "lucide-react";
 
 interface ScannerInputProps {
   onSubmit: (nim: string) => Promise<void>;
@@ -18,7 +18,7 @@ export function ScannerInput({
   disabled = false,
   inputRef,
   onBlur,
-  placeholder = "Ketik NIM atau Scan Barcode KTM...",
+  placeholder = "Ketik NIM mahasiswa...",
 }: ScannerInputProps) {
   const [value, setValue] = useState("");
   const queueRef = useRef<string[]>([]);
@@ -40,7 +40,7 @@ export function ScannerInput({
     setValue("");
 
     if (isSubmitting) {
-      // Queue scan to prevent losing data during in-flight request
+      // Queue input to prevent losing data during in-flight request
       queueRef.current.push(trimmed);
       setQueueCount(queueRef.current.length);
     } else {
@@ -59,8 +59,8 @@ export function ScannerInput({
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs font-semibold text-slate-700 px-1">
         <label htmlFor="scanner-nim-input" className="flex items-center gap-1.5 uppercase tracking-wider text-slate-800">
-          <Barcode className="w-4 h-4 text-red-700" />
-          <span>Nomor Induk Mahasiswa (NIM) / Barcode</span>
+          <Keyboard className="w-4 h-4 text-red-700" />
+          <span>Nomor Induk Mahasiswa (NIM)</span>
         </label>
         <div className="flex items-center gap-2">
           {queueCount > 0 && (
@@ -70,7 +70,7 @@ export function ScannerInput({
           )}
           <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Scanner Siap
+            Siap Menerima Input
           </span>
         </div>
       </div>
@@ -84,7 +84,7 @@ export function ScannerInput({
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={onBlur}
-          placeholder={disabled ? "Sesi ditutup - tidak dapat memindai" : placeholder}
+          placeholder={disabled ? "Sesi ditutup - tidak dapat mencatat presensi" : placeholder}
           disabled={disabled}
           autoComplete="off"
           spellCheck={false}
@@ -121,7 +121,7 @@ export function ScannerInput({
       </div>
 
       <div className="flex items-center justify-between text-[11px] text-slate-500 px-1 pt-0.5">
-        <span>Arahkan barcode scanner atau tekan <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-mono font-semibold text-slate-700">Enter</kbd></span>
+        <span>Ketik NIM lalu tekan <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-mono font-semibold text-slate-700">Enter</kbd></span>
         <span className="text-slate-400 flex items-center gap-1">
           <CheckCircle className="w-3 h-3 text-emerald-600" />
           Auto-focus aktif

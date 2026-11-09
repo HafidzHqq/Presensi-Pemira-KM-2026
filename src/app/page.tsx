@@ -40,6 +40,7 @@ export default function DashboardPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
+  const [sessionActionPending, setSessionActionPending] = useState(false);
 
   const loadDashboardData = useCallback(async (targetSessionId?: string, isSilent = false) => {
     try {
@@ -130,8 +131,65 @@ export default function DashboardPage() {
     }
   };
 
+  // --- Kontrol siklus hidup sesi (tutup / buka kembali / hapus) ---
+  // Sebelumnya endpoint PUT & DELETE /api/sessions/[id] sudah ada tetapi tidak
+  // pernah dipanggil dari UI, sehingga sesi tidak bisa ditutup atau dihapus.
+  const handleToggleSessionStatus = async (ses: SessionItem) => {
+    const nextStatus = ses.status === "active" ? "closed" : "active";
+    if (
+      nextStatus === "closed" &&
+      !confirm(
+        `Tutup sesi "${ses.title}"? Setelah ditutup, pencatatan presensi tidak bisa lagi dilakukan pada sesi ini.`
+      )
+    ) {
+      return;
+    }
+    try {
+      setSessionActionPending(true);
+      const res = await fetch(`/api/sessions/${ses.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const json = await res.json();
+      if (!res.ok || json.success === false) {
+        throw new Error(json.error || "Gagal memperbarui status sesi");
+      }
+      await loadDashboardData(ses.id, true);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal memperbarui status sesi");
+    } finally {
+      setSessionActionPending(false);
+    }
+  };
+
+  const handleDeleteSession = async (ses: SessionItem) => {
+    const total = ses.total_attendance ?? 0;
+    const pesan =
+      `Hapus sesi "${ses.title}" secara permanen?` +
+      (total > 0 ? `\n\n${total} data presensi pada sesi ini akan ikut terhapus.` : "") +
+      `\n\nTindakan ini tidak bisa dibatalkan.`;
+    if (!confirm(pesan)) return;
+
+    try {
+      setSessionActionPending(true);
+      const res = await fetch(`/api/sessions/${ses.id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok || json.success === false) {
+        throw new Error(json.error || "Gagal menghapus sesi");
+      }
+      // Muat ulang tanpa target: server akan memilih sesi lain (atau null).
+      setCurrentSession(null);
+      setAttendances([]);
+      await loadDashboardData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal menghapus sesi");
+    } finally {
+      setSessionActionPending(false);
+    }
+  };
+
   const totalHadir = attendances.length;
-  const belumHadir = Math.max(0, totalDpt - totalHadir);
 
   const filteredAttendances = useMemo(() => {
     const q = debouncedSearch.toLowerCase().trim();
@@ -174,13 +232,16 @@ export default function DashboardPage() {
             loadDashboardData(ses.id);
           }}
           onOpenNewSessionModal={() => setShowNewSessionModal(true)}
+          onCloseSession={handleToggleSessionStatus}
+          onReopenSession={handleToggleSessionStatus}
+          onDeleteSession={handleDeleteSession}
+          sessionActionPending={sessionActionPending}
         />
 
-        {/* Lapisan Tengah: Ringkasan Metrik 3 Kolom */}
+        {/* Ringkasan Metrik */}
         <SummaryMetrics
           totalHadir={totalHadir}
           totalDpt={totalDpt}
-          belumHadir={belumHadir}
           loading={loading}
         />
 

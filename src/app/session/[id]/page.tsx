@@ -42,7 +42,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Scan result state for banner
+  // Input result state for banner
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
@@ -91,7 +91,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
     fetchData();
   }, [fetchData]);
 
-  // Handle Scan submission
+  // Handle input submission
   const handleScan = async (nim: string) => {
     if (!nim || isSubmitting) return;
     setIsSubmitting(true);
@@ -412,9 +412,9 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
 
       {/* Workstation Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Scanner Station & Status Banner (Span 7) */}
+        {/* Left Column: Input Station & Status Banner (Span 7) */}
         <section className="lg:col-span-7 flex flex-col gap-5">
-          {/* Scan Status Banner */}
+          {/* Input Status Banner */}
           <ScanStatusBanner
             result={scanResult}
             onDismiss={() => setScanResult(null)}
@@ -432,7 +432,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
               <div>
                 <h2 className="text-lg font-semibold text-stone-900 flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-red-600" />
-                  Terminal Pindai Barcode
+                  Terminal Input Presensi
                 </h2>
                 <p className="text-sm text-stone-500 mt-0.5">
                   Arahkan scanner barcode ke KTM atau masukkan NIM mahasiswa secara langsung.
@@ -447,8 +447,8 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
               inputRef={inputRef}
               placeholder={
                 isClosed
-                  ? "Sesi telah ditutup, pemindaian dinonaktifkan."
-                  : "Ketik NIM atau Pindai Barcode KTM..."
+                  ? "Sesi telah ditutup, input presensi dinonaktifkan."
+                  : "Ketik NIM mahasiswa lalu tekan Enter..."
               }
             />
 
@@ -457,7 +457,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
               <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold text-slate-700">Mode Kerja Cepat:</span> Sistem
-                otomatis menjaga fokus pada input scanner. Pemindaian berturut-turut akan
+                otomatis menjaga fokus pada kolom NIM. Input berturut-turut akan
                 diantrikan dan diproses secara berurutan tanpa jeda manual.
               </div>
             </div>
@@ -473,7 +473,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
             status={session.status}
           />
 
-          {/* 10 Most Recent Scans Live Log */}
+          {/* 10 Most Recent Entries Live Log */}
           <LiveLog
             attendances={attendances}
             canDelete={!isClosed}

@@ -8,6 +8,13 @@ const JWT_SECRET = new TextEncoder().encode(
 
 const COOKIE_NAME = "presensi_admin_token";
 
+/**
+ * Aset statis di folder `public/` juga melewati middleware, jadi ekstensinya
+ * harus diizinkan eksplisit. Tanpa ini logo `.jpeg` ikut ter-redirect ke /login.
+ */
+const STATIC_ASSET_RE =
+  /\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp|txt|xml|json|webmanifest|css|js|mjs|map|woff2?|ttf|otf|eot|mp4|webm|pdf)$/i;
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -18,9 +25,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/monitor") ||
     pathname.startsWith("/api/monitor") ||
     pathname.startsWith("/favicon.ico") ||
-    pathname.endsWith(".png") ||
-    pathname.endsWith(".jpg") ||
-    pathname.endsWith(".svg")
+    STATIC_ASSET_RE.test(pathname)
   ) {
     return NextResponse.next();
   }

@@ -17,7 +17,7 @@ export function LiveLog({
   canDelete = false,
   highlightedId = null,
 }: LiveLogProps) {
-  // Only 10 most recent scans, latest on top
+  // Only 10 most recent entries, latest on top
   const recentAttendances = attendances.slice(0, 10);
   const [activeHighlightId, setActiveHighlightId] = useState<string | null>(highlightedId);
 
@@ -38,7 +38,7 @@ export function LiveLog({
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-red-700" />
           <h3 className="font-semibold text-slate-900 text-sm">
-            Live Log (10 Scan Terakhir)
+            Live Log (10 Input Terakhir)
           </h3>
         </div>
         <span className="text-xs font-mono tabular-nums text-slate-500">
@@ -52,10 +52,10 @@ export function LiveLog({
           <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-slate-400">
             <History className="w-8 h-8 text-slate-300 mb-2" />
             <p className="text-xs font-semibold text-slate-600">
-              Belum ada data scan
+              Belum ada data presensi
             </p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Scan barcode atau ketik NIM di sebelah kiri
+              Ketik NIM di sebelah kiri untuk mencatat presensi
             </p>
           </div>
         ) : (

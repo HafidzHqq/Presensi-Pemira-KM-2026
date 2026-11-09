@@ -1,8 +1,15 @@
-import { DatabaseSync } from "node:sqlite";
-import path from "node:path";
-import fs from "node:fs";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  type Firestore,
+} from "firebase/firestore";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
+import { getDbInstance } from "./firebase";
 
 export interface Student {
   id: string;
@@ -37,102 +44,99 @@ export interface Admin {
   created_at: string;
 }
 
-let dbInstance: DatabaseSync | null = null;
+/** Nama koleksi Cloud Firestore. */
+export const COLLECTIONS = {
+  admins: "admins",
+  students: "students",
+  sessions: "sessions",
+  attendance: "attendance",
+} as const;
 
-export function getDb(): DatabaseSync {
-  if (dbInstance) {
-    return dbInstance;
-  }
-
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-
-  const dbPath = path.join(dataDir, "presensi.sqlite");
-  const db = new DatabaseSync(dbPath);
-
-  // Enable WAL and Foreign Keys
-  db.exec("PRAGMA journal_mode = WAL;");
-  db.exec("PRAGMA foreign_keys = ON;");
-
-  initSchema(db);
-  seedInitialData(db);
-
-  dbInstance = db;
-  return db;
+/**
+ * ID dokumen attendance bersifat deterministik supaya kombinasi
+ * (session_id, nim) tetap unik seperti UNIQUE(session_id, nim) di SQLite.
+ */
+export function attendanceDocId(sessionId: string, nim: string): string {
+  return `${sessionId}_${nim.trim()}`;
 }
 
-function initSchema(db: DatabaseSync) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS admins (
-      id TEXT PRIMARY KEY,
-      email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      name TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS students (
-      id TEXT PRIMARY KEY,
-      nim TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      date TEXT NOT NULL,
-      note TEXT,
-      status TEXT CHECK(status IN ('active', 'closed')) DEFAULT 'active',
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS attendance (
-      id TEXT PRIMARY KEY,
-      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-      nim TEXT NOT NULL,
-      name TEXT NOT NULL,
-      scanned_at TEXT DEFAULT (datetime('now', 'localtime')),
-      UNIQUE(session_id, nim)
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_students_nim ON students(nim);
-    CREATE INDEX IF NOT EXISTS idx_attendance_session ON attendance(session_id);
-    CREATE INDEX IF NOT EXISTS idx_attendance_nim ON attendance(nim);
-  `);
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
-function seedInitialData(db: DatabaseSync) {
-  // Check if admin exists
-  const checkAdmin = db.prepare("SELECT count(*) as count FROM admins");
-  const adminRow = checkAdmin.get() as { count: number };
+/**
+ * Format waktu lokal `YYYY-MM-DD HH:MM:SS`, sama dengan
+ * `datetime('now', 'localtime')` di SQLite agar parsing waktu di frontend tidak berubah.
+ */
+export function nowLocalSqlString(date: Date = new Date()): string {
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  );
+}
 
-  if (adminRow.count === 0) {
-    const defaultPasswordHash = bcrypt.hashSync("admin123", 10);
-    const insertAdmin = db.prepare(`
-      INSERT INTO admins (id, email, password_hash, name, created_at)
-      VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
-    `);
-    insertAdmin.run(
-      crypto.randomUUID(),
-      "admin@presensi.ac.id",
-      defaultPasswordHash,
-      "Administrator Utama"
-    );
+/** Format tanggal lokal `YYYY-MM-DD`. */
+export function todayLocalDateString(date: Date = new Date()): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Instance Cloud Firestore (Web SDK) yang dipakai seluruh API route. */
+export function getDb(): Firestore {
+  return getDbInstance();
+}
+
+let seedPromise: Promise<void> | null = null;
+
+/** Seed awal hanya sekali per proses, dan hanya bila koleksi masih kosong. */
+export function ensureSeeded(): Promise<void> {
+  if (!seedPromise) {
+    seedPromise = seedInitialData().catch((error) => {
+      // Reset agar percobaan berikutnya masih bisa mencoba lagi.
+      seedPromise = null;
+      throw error;
+    });
+  }
+  return seedPromise;
+}
+
+async function isCollectionEmpty(name: string): Promise<boolean> {
+  const snapshot = await getDocs(collection(getDb(), name));
+  return snapshot.empty;
+}
+
+/** Ambil satu dokumen, `null` bila tidak ditemukan. */
+export async function getDocData<T>(collectionName: string, id: string): Promise<T | null> {
+  const snapshot = await getDoc(doc(getDb(), collectionName, id));
+  return snapshot.exists() ? (snapshot.data() as T) : null;
+}
+
+export async function setDocData(
+  collectionName: string,
+  id: string,
+  data: Record<string, unknown>
+): Promise<void> {
+  await setDoc(doc(getDb(), collectionName, id), data);
+}
+
+export async function removeDoc(collectionName: string, id: string): Promise<void> {
+  await deleteDoc(doc(getDb(), collectionName, id));
+}
+
+async function seedInitialData(): Promise<void> {
+  const db = getDb();
+
+  if (await isCollectionEmpty(COLLECTIONS.admins)) {
+    const id = crypto.randomUUID();
+    await setDoc(doc(db, COLLECTIONS.admins, id), {
+      id,
+      email: "admin@presensi.ac.id",
+      password_hash: bcrypt.hashSync("admin123", 10),
+      name: "Administrator Utama",
+      created_at: nowLocalSqlString(),
+    });
   }
 
-  // Check if students exist
-  const checkStudents = db.prepare("SELECT count(*) as count FROM students");
-  const studentRow = checkStudents.get() as { count: number };
-
-  if (studentRow.count === 0) {
-    const insertStudent = db.prepare(`
-      INSERT INTO students (id, nim, name, created_at)
-      VALUES (?, ?, ?, datetime('now', 'localtime'))
-    `);
-
+  if (await isCollectionEmpty(COLLECTIONS.students)) {
     const initialStudents = [
       { nim: "220101001", name: "Ahmad Rizky Pratama" },
       { nim: "220101002", name: "Bunga Citra Lestari" },
@@ -151,35 +155,44 @@ function seedInitialData(db: DatabaseSync) {
       { nim: "220101015", name: "Olivia Rahmadhani" },
     ];
 
-    for (const s of initialStudents) {
-      insertStudent.run(crypto.randomUUID(), s.nim, s.name);
+    const now = nowLocalSqlString();
+    for (const student of initialStudents) {
+      const id = crypto.randomUUID();
+      await setDoc(doc(db, COLLECTIONS.students, id), {
+        id,
+        nim: student.nim,
+        name: student.name,
+        created_at: now,
+      });
     }
   }
 
-  // Check if any session exists
-  const checkSessions = db.prepare("SELECT count(*) as count FROM sessions");
-  const sessionRow = checkSessions.get() as { count: number };
-
-  if (sessionRow.count === 0) {
-    const today = new Date().toISOString().split("T")[0];
-    const insertSession = db.prepare(`
-      INSERT INTO sessions (id, title, date, note, status, created_at)
-      VALUES (?, ?, ?, ?, 'active', datetime('now', 'localtime'))
-    `);
+  if (await isCollectionEmpty(COLLECTIONS.sessions)) {
     const sessionId = crypto.randomUUID();
-    insertSession.run(
-      sessionId,
-      "Kuliah Pemrograman Web - Pertemuan 1",
-      today,
-      "Sesi presensi perkuliahan regular di Lab Komputer"
-    );
+    const now = nowLocalSqlString();
+    await setDoc(doc(db, COLLECTIONS.sessions, sessionId), {
+      id: sessionId,
+      title: "Kuliah Pemrograman Web - Pertemuan 1",
+      date: todayLocalDateString(),
+      note: "Sesi presensi perkuliahan regular di Lab Komputer",
+      status: "active",
+      created_at: now,
+    });
 
-    // Add 2 initial attendance for demonstration
-    const insertAtt = db.prepare(`
-      INSERT INTO attendance (id, session_id, nim, name, scanned_at)
-      VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
-    `);
-    insertAtt.run(crypto.randomUUID(), sessionId, "220101001", "Ahmad Rizky Pratama");
-    insertAtt.run(crypto.randomUUID(), sessionId, "220101002", "Bunga Citra Lestari");
+    // Dua presensi contoh untuk demonstrasi.
+    const demoAttendance = [
+      { nim: "220101001", name: "Ahmad Rizky Pratama" },
+      { nim: "220101002", name: "Bunga Citra Lestari" },
+    ];
+    for (const entry of demoAttendance) {
+      const attendanceId = attendanceDocId(sessionId, entry.nim);
+      await setDoc(doc(db, COLLECTIONS.attendance, attendanceId), {
+        id: attendanceId,
+        session_id: sessionId,
+        nim: entry.nim,
+        name: entry.name,
+        scanned_at: now,
+      });
+    }
   }
 }

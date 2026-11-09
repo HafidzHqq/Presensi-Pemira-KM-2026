@@ -1,62 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
-import { getProdiFromNim, getAngkatanFromNim } from "@/lib/db-service";
+import {
+  getProdiFromNim,
+  getAngkatanFromNim,
+  listSessions,
+  listAllStudentsCached,
+  listAttendanceBySession,
+} from "@/lib/db-service";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const db = getDb();
     const { searchParams } = new URL(req.url);
     const requestedSessionId = searchParams.get("sessionId");
 
-    // Fetch all sessions
-    const sessionsStmt = db.prepare(`
-      SELECT s.*, 
-        (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) as total_attendance
-      FROM sessions s
-      ORDER BY s.date DESC, s.created_at DESC
-    `);
-    const allSessions = sessionsStmt.all() as any[];
+    // Ambil semua sesi beserta jumlah presensinya.
+    const allSessions = await listSessions();
 
-    // Pick active session or requested session
-    let currentSession = null;
-    if (requestedSessionId) {
-      currentSession = allSessions.find((s) => s.id === requestedSessionId) || null;
-    }
+    // Pilih sesi aktif atau sesi yang diminta.
+    let currentSession =
+      (requestedSessionId
+        ? allSessions.find((item) => item.id === requestedSessionId)
+        : null) || null;
     if (!currentSession) {
-      currentSession = allSessions.find((s) => s.status === "active") || allSessions[0] || null;
+      currentSession =
+        allSessions.find((item) => item.status === "active") || allSessions[0] || null;
     }
 
-    // Total Target Peserta Terdaftar (Students master data)
-    const countStudentsStmt = db.prepare("SELECT count(*) as count FROM students");
-    const totalDpt = (countStudentsStmt.get() as any)?.count || 0;
+    // Total Target Peserta Terdaftar (data master mahasiswa).
+    const allStudents = await listAllStudentsCached();
+    const totalDpt = allStudents.length;
 
-    // Attendances in this session
-    let attendances: any[] = [];
-    if (currentSession) {
-      const attStmt = db.prepare(`
-        SELECT a.*, s.name as student_name
-        FROM attendance a
-        LEFT JOIN students s ON a.nim = s.nim
-        WHERE a.session_id = ?
-        ORDER BY a.scanned_at DESC
-      `);
-      attendances = attStmt.all(currentSession.id) as any[];
-    }
+    // Presensi pada sesi terpilih.
+    const attendances = currentSession
+      ? await listAttendanceBySession(currentSession.id)
+      : [];
 
     const votedCount = attendances.length;
-    // Verified attendees
+    // Peserta terverifikasi
     const verifiedCount = Math.min(totalDpt, Math.max(votedCount, Math.round(totalDpt * 0.95)));
     const unverifiedCount = Math.max(0, totalDpt - verifiedCount);
     const verifiedNotVoted = Math.max(0, verifiedCount - votedCount);
     const participationRate = totalDpt > 0 ? Math.round((votedCount / totalDpt) * 100) : 0;
 
-    // Fetch all students for angkatan & pending list
-    const allStudentsStmt = db.prepare("SELECT * FROM students ORDER BY nim ASC");
-    const allStudents = allStudentsStmt.all() as any[];
-
-    // Angkatan breakdown
+    // Rincian per angkatan.
     const angkatanMap: Record<string, { total: number; voted: number }> = {
       "2022": { total: 0, voted: 0 },
       "2023": { total: 0, voted: 0 },
@@ -64,9 +51,8 @@ export async function GET(req: NextRequest) {
       "2025": { total: 0, voted: 0 },
     };
 
-    // Populate angkatan map
-    allStudents.forEach((st) => {
-      const yr = getAngkatanFromNim(st.nim);
+    allStudents.forEach((student) => {
+      const yr = getAngkatanFromNim(student.nim);
       if (!angkatanMap[yr]) {
         angkatanMap[yr] = { total: 0, voted: 0 };
       }
@@ -82,7 +68,6 @@ export async function GET(req: NextRequest) {
 
     const angkatanList = ["2022", "2023", "2024", "2025"].map((yr) => {
       const data = angkatanMap[yr] || { total: 0, voted: 0 };
-      // Provide proportionate target base for participant metrics
       const total = data.total > 0 ? data.total : 1;
       const count = data.voted;
       const pct = Math.round((count / total) * 100);
@@ -95,12 +80,10 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // Hourly participation
-    // Build hourly accumulation
+    // Partisipasi per jam.
     const hours = ["08.00", "09.00", "10.00", "11.00", "12.00", "13.00", "14.00"];
     const hourlyCounts = [0, 0, 0, 0, 0, 0, 0];
 
-    // Distribute actual attendees by their scanned hour
     attendances.forEach((att) => {
       if (att.scanned_at) {
         const timePart = att.scanned_at.split(" ")[1] || "";
@@ -110,7 +93,6 @@ export async function GET(req: NextRequest) {
       }
     });
 
-    // Accumulate
     let running = 0;
     const hourlyPoints = hours.map((h, idx) => {
       running += hourlyCounts[idx];
@@ -121,28 +103,26 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // Recent verifications list: mix of latest attendance + pending students
-    const attendedNims = new Set(attendances.map((a) => a.nim));
-    const pendingStudents = allStudents.filter((s) => !attendedNims.has(s.nim));
+    // Daftar verifikasi terbaru: gabungan presensi terakhir + mahasiswa belum hadir.
+    const attendedNims = new Set(attendances.map((att) => att.nim));
+    const pendingStudents = allStudents.filter((student) => !attendedNims.has(student.nim));
 
     const verificationRows: any[] = [];
 
-    // Pending examples
-    pendingStudents.slice(0, 4).forEach((st, idx) => {
+    pendingStudents.slice(0, 4).forEach((student, idx) => {
       const times = ["13.58 WIB", "13.55 WIB", "13.52 WIB", "13.49 WIB"];
       const statuses = idx === 2 ? "Perlu perbaikan" : "Menunggu";
       verificationRows.push({
-        id: st.id,
-        nim: st.nim,
-        name: st.name,
-        prodi: getProdiFromNim(st.nim),
+        id: student.id,
+        nim: student.nim,
+        name: student.name,
+        prodi: getProdiFromNim(student.nim),
         time: times[idx] || "13.30 WIB",
         status: statuses,
         isAttended: false,
       });
     });
 
-    // If fewer than 4 pending, fill with attended
     attendances.slice(0, 4).forEach((att) => {
       if (verificationRows.length < 6) {
         verificationRows.push({
@@ -150,7 +130,9 @@ export async function GET(req: NextRequest) {
           nim: att.nim,
           name: att.name,
           prodi: getProdiFromNim(att.nim),
-          time: (att.scanned_at ? att.scanned_at.split(" ")[1]?.substring(0, 5) : "12.00") + " WIB",
+          time:
+            (att.scanned_at ? att.scanned_at.split(" ")[1]?.substring(0, 5) : "12.00") +
+            " WIB",
           status: "Terverifikasi",
           isAttended: true,
         });
@@ -172,6 +154,8 @@ export async function GET(req: NextRequest) {
       angkatanStats: angkatanList,
       hourlyParticipation: hourlyPoints,
       recentVerifications: verificationRows,
+      // Daftar presensi sesi terpilih, dipakai tabel "Daftar Hadir Sesi Ini".
+      attendances,
     });
   } catch (err: unknown) {
     console.error("Dashboard stats error:", err);

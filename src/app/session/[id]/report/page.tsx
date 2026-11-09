@@ -96,7 +96,7 @@ export default function SessionReportPage({
       No: index + 1,
       NIM: att.nim,
       Nama: att.name,
-      "Waktu Scan Presensi": att.scanned_at,
+      "Waktu Presensi": att.scanned_at,
       Status: "Hadir",
     }));
 
@@ -126,7 +126,7 @@ export default function SessionReportPage({
         NIM: s.nim,
         Nama: s.name,
         Status: isPresent ? "Hadir" : "Tidak Hadir",
-        "Waktu Scan": isPresent ? presentMap.get(s.nim) : "-",
+        "Waktu Presensi": isPresent ? presentMap.get(s.nim) : "-",
       };
     });
 
