@@ -131,7 +131,6 @@ export default function DashboardPage() {
   };
 
   const totalHadir = attendances.length;
-  const belumHadir = Math.max(0, totalDpt - totalHadir);
 
   const filteredAttendances = useMemo(() => {
     const q = debouncedSearch.toLowerCase().trim();
@@ -173,11 +172,10 @@ export default function DashboardPage() {
           onOpenNewSessionModal={() => setShowNewSessionModal(true)}
         />
 
-        {/* Langkah 2: Ringkasan Metrik 3 Kolom */}
+        {/* Langkah 2: Ringkasan Metrik */}
         <SummaryMetrics
           totalHadir={totalHadir}
           totalDpt={totalDpt}
-          belumHadir={belumHadir}
           loading={loading}
         />
 
