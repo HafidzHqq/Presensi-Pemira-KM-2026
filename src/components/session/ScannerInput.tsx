@@ -121,7 +121,7 @@ export function ScannerInput({
       </div>
 
       <div className="flex items-center justify-between text-[11px] text-slate-500 px-1 pt-0.5">
-        <span>Arahkan barcode scanner atau tekan <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-mono font-semibold text-slate-700">Enter</kbd></span>
+        <span>Ketik NIM lalu tekan <kbd className="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-mono font-semibold text-slate-700">Enter</kbd></span>
         <span className="text-slate-400 flex items-center gap-1">
           <CheckCircle className="w-3 h-3 text-emerald-600" />
           Auto-focus aktif

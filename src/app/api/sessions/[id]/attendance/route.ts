@@ -22,7 +22,7 @@ export async function GET(
     const { searchParams } = new URL(request.url);
 
     if (searchParams.get("format") === "csv") {
-      const csvHeader = "No,NIM,Nama,Waktu Pindai,Status\n";
+      const csvHeader = "No,NIM,Nama,Waktu Presensi,Status\n";
       const csvRows = attendance.map((a, i) => 
         `"${i + 1}","${a.nim}","${a.name.replace(/"/g, '""')}","${a.scanned_at}","Terverifikasi"`
       ).join("\n");

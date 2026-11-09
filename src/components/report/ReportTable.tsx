@@ -28,7 +28,7 @@ export function ReportTable({
             <th className="py-2.5 px-3 w-28 sm:w-32 print:py-1.5 print:px-2">NIM</th>
             <th className="py-2.5 px-3 print:py-1.5 print:px-2">Nama Lengkap</th>
             <th className="py-2.5 px-3 w-28 print:py-1.5 print:px-2">Status</th>
-            <th className="py-2.5 px-3 w-32 sm:w-36 text-right print:py-1.5 print:px-2">Waktu Scan</th>
+            <th className="py-2.5 px-3 w-32 sm:w-36 text-right print:py-1.5 print:px-2">Waktu Presensi</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 print:divide-slate-300">
