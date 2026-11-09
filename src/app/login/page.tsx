@@ -54,10 +54,10 @@ export default function LoginPage() {
               className="w-full h-full object-cover"
             />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-stone-900 tracking-tight">
             Presensi Pemira KM ITERA
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-stone-500 mt-1">
             Panel Administrasi Presensi &amp; Rekapitulasi Suara
           </p>
         </div>
@@ -65,8 +65,8 @@ export default function LoginPage() {
         {/* Card */}
         <div className="bg-white border border-slate-200/90 rounded-3xl p-8 shadow-xl shadow-slate-900/5">
           <div className="mb-6">
-            <h2 className="text-lg font-bold text-slate-900">Masuk sebagai Admin</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h2 className="text-xl font-semibold text-stone-900">Masuk sebagai Admin</h2>
+            <p className="text-sm text-stone-500 mt-0.5">
               Masukkan kredensial panitia untuk mengelola sesi dan presensi
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="email-input"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 mb-1.5"
               >
                 Email Admin
               </label>
@@ -103,7 +103,7 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@presensi.ac.id"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600 focus:bg-white transition-all"
                 />
               </div>
             </div>
@@ -111,7 +111,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="password-input"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 mb-1.5"
               >
                 Kata Sandi
               </label>
@@ -126,7 +126,7 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600 focus:bg-white transition-all"
                 />
                 <button
                   type="button"

@@ -89,7 +89,7 @@ export function ImportStudentsModal({
         )}
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700 uppercase">
+          <label className="block text-sm font-medium text-slate-700">
             Data Format (NIM, Nama)
           </label>
           <p className="text-xs text-slate-500">
@@ -100,7 +100,7 @@ export function ImportStudentsModal({
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
             placeholder={"121140001,Ahmad Fauzi\n121140002,Bambang Pamungkas\n122140015,Citra Lestari"}
-            className="w-full p-3 font-mono text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full p-3 font-mono text-base md:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-600 focus:outline-hidden"
           />
         </div>
 
@@ -118,6 +118,7 @@ export function ImportStudentsModal({
             variant="primary"
             disabled={loading || !importText.trim()}
             onClick={handleBulkImport}
+            className="text-sm font-semibold"
           >
             {loading ? "Mengimpor..." : "Proses Import"}
           </Button>

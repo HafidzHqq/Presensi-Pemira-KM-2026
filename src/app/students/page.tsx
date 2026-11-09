@@ -252,10 +252,10 @@ export default function StudentsPage() {
                 <Users className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                <h1 className="text-2xl font-bold text-stone-900 tracking-tight">
                   Data Master Mahasiswa
                 </h1>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-stone-500">
                   Kelola basis data NIM dan Nama mahasiswa untuk keperluan presensi
                 </p>
               </div>
@@ -339,7 +339,7 @@ export default function StudentsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari berdasarkan NIM atau Nama..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white transition-all"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white transition-all"
             />
           </div>
           <div className="text-xs text-slate-500 font-medium">
@@ -351,7 +351,7 @@ export default function StudentsPage() {
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500 tracking-wider">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-stone-500 tracking-wider">
                 <tr>
                   <th className="px-6 py-3.5 w-16">No</th>
                   <th className="px-6 py-3.5">NIM Mahasiswa</th>
@@ -383,13 +383,13 @@ export default function StudentsPage() {
                   students.map((student, idx) => (
                     <tr key={student.id} className="hover:bg-slate-50/70 transition-colors">
                       <td className="px-6 py-4 text-xs font-medium text-slate-400">{idx + 1}</td>
-                      <td className="px-6 py-4 font-mono font-semibold text-red-700">
+                      <td className="px-6 py-4 font-mono tabular-nums text-sm font-semibold text-red-900">
                         {student.nim}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-800">
+                      <td className="px-6 py-4 font-medium text-stone-900 text-sm">
                         {student.name}
                       </td>
-                      <td className="px-6 py-4 text-xs text-slate-500">
+                      <td className="px-6 py-4 font-mono tabular-nums text-xs text-stone-500">
                         {student.created_at ? student.created_at.slice(0, 16) : "-"}
                       </td>
                       <td className="px-6 py-4 text-center">
@@ -446,7 +446,7 @@ export default function StudentsPage() {
             </div>
             <form onSubmit={handleCreateSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Nomor Induk Mahasiswa (NIM)
                 </label>
                 <input
@@ -455,12 +455,12 @@ export default function StudentsPage() {
                   onChange={(e) => setFormData({ ...formData, nim: e.target.value })}
                   placeholder="Contoh: 220101016"
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono tabular-nums text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">NIM harus unik untuk setiap mahasiswa.</p>
+                <p className="text-xs text-slate-400 mt-1">NIM harus unik untuk setiap mahasiswa.</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Nama Lengkap Mahasiswa
                 </label>
                 <input
@@ -469,7 +469,7 @@ export default function StudentsPage() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Contoh: Fikri Firmansyah"
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
                 />
               </div>
 
@@ -509,7 +509,7 @@ export default function StudentsPage() {
             </div>
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Nomor Induk Mahasiswa (NIM)
                 </label>
                 <input
@@ -517,11 +517,11 @@ export default function StudentsPage() {
                   value={formData.nim}
                   onChange={(e) => setFormData({ ...formData, nim: e.target.value })}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono tabular-nums text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Nama Lengkap Mahasiswa
                 </label>
                 <input
@@ -529,7 +529,7 @@ export default function StudentsPage() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
                 />
               </div>
 

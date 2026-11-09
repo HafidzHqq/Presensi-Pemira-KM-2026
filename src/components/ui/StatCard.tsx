@@ -36,15 +36,15 @@ export function StatCard({
       className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-4 ${className}`}
     >
       <div className="flex flex-col gap-1 min-w-0">
-        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+        <span className="text-sm font-medium text-stone-600">
           {title}
         </span>
         <span
-          className={`text-2xl font-black tracking-tight font-mono ${valueVariants[variant]}`}
+          className={`text-3xl font-bold tabular-nums font-sans leading-none tracking-tight ${valueVariants[variant]}`}
         >
           {value}
         </span>
-        {subtitle && <span className="text-xs text-slate-500">{subtitle}</span>}
+        {subtitle && <span className="text-xs text-stone-500">{subtitle}</span>}
       </div>
 
       {icon && (

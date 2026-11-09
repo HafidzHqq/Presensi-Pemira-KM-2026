@@ -77,7 +77,7 @@ export function CreateSessionModal({
         )}
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+          <label className="block text-sm font-medium text-slate-700 mb-1">
             Nama / Judul Acara
           </label>
           <input
@@ -86,12 +86,12 @@ export function CreateSessionModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Contoh: Debat Publik Calon Ketua BEM"
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base md:text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+          <label className="block text-sm font-medium text-slate-700 mb-1">
             Tanggal Pelaksanaan
           </label>
           <input
@@ -99,12 +99,12 @@ export function CreateSessionModal({
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base md:text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+          <label className="block text-sm font-medium text-slate-700 mb-1">
             Catatan Lokasi / Keterangan (Opsional)
           </label>
           <input
@@ -112,7 +112,7 @@ export function CreateSessionModal({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Contoh: Gedung Kuliah Umum (GKU) Lantai 3"
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base md:text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
           />
         </div>
 
@@ -129,6 +129,7 @@ export function CreateSessionModal({
             type="submit"
             variant="primary"
             disabled={loading || !title.trim()}
+            className="text-sm font-semibold"
           >
             {loading ? "Menyimpan..." : "Buat Sesi"}
           </Button>

@@ -158,11 +158,14 @@ export default function DashboardPage() {
   const attendedNims = useMemo(() => new Set(attendances.map((a) => a.nim)), [attendances]);
 
   return (
-    <div className="flex-1 flex flex-col">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 flex flex-col gap-6">
-        <h1 className="sr-only">Dashboard Presensi</h1>
+    <div className="min-h-screen bg-stone-100 py-8 px-4 sm:px-6 lg:px-8 font-sans">
+      <main className="max-w-7xl mx-auto flex flex-col">
+        {/* Area Judul Dasbor */}
+        <h1 className="sr-only text-2xl font-bold tracking-tight text-stone-900">
+          Dasbor Presensi
+        </h1>
 
-        {/* Langkah 1 & 3: Pilih Sesi & Buka Workstation */}
+        {/* Lapisan Atas: Kontrol Sesi & Aksi Workstation */}
         <SessionBar
           sessions={sessions}
           currentSession={currentSession}
@@ -173,7 +176,7 @@ export default function DashboardPage() {
           onOpenNewSessionModal={() => setShowNewSessionModal(true)}
         />
 
-        {/* Langkah 2: Ringkasan Metrik 3 Kolom */}
+        {/* Lapisan Tengah: Ringkasan Metrik 3 Kolom */}
         <SummaryMetrics
           totalHadir={totalHadir}
           totalDpt={totalDpt}
@@ -181,8 +184,8 @@ export default function DashboardPage() {
           loading={loading}
         />
 
-        {/* Kontainer Tabel Terpadu: 2 Baris Toolbar Flex */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        {/* Lapisan Bawah: Kontainer Tabel Utama Terpadu */}
+        <div className="bg-white rounded-xl shadow-md overflow-hidden mb-8 flex flex-col">
           <TableToolbar
             activeTab={activeTab}
             onTabChange={(tab) => {

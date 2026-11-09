@@ -56,36 +56,36 @@ export function AttendanceTable({
     <div className="w-full">
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
+          <TableHeader className="sticky top-0 z-10 bg-stone-50 border-b border-stone-200">
             <tr>
-              <TableHead className="w-12 text-center text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <TableHead className="w-12 text-center text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 No
               </TableHead>
-              <TableHead className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <TableHead className="text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 NIM
               </TableHead>
-              <TableHead className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <TableHead className="text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 Nama Mahasiswa
               </TableHead>
-              <TableHead className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <TableHead className="text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 Program Studi
               </TableHead>
-              <TableHead className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <TableHead className="text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 Angkatan
               </TableHead>
-              <TableHead className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <TableHead className="text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 Waktu Presensi
               </TableHead>
-              <TableHead className="text-center text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <TableHead className="text-center text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 Aksi
               </TableHead>
             </tr>
           </TableHeader>
-          <TableBody>
+          <TableBody className="text-sm font-medium text-stone-800">
             {attendances.length === 0 ? (
               <TableEmpty
                 colSpan={7}
-                icon={<Users className="w-8 h-8 text-slate-400" />}
+                icon={<Users className="w-8 h-8 text-stone-400" />}
                 title="Belum ada data kehadiran pada sesi ini"
                 description="Buka Workstation untuk melakukan scan barcode atau catat presensi pemilih."
               />
@@ -93,26 +93,26 @@ export function AttendanceTable({
               attendances.map((att, index) => (
                 <TableRow
                   key={att.id || att.nim}
-                  className="hover:bg-slate-50/80 transition-colors"
+                  className="hover:bg-stone-50/70 transition-colors text-sm font-medium text-stone-800"
                 >
-                  <TableCell className="text-center font-mono font-bold text-slate-400 text-xs">
+                  <TableCell className="text-center font-mono text-xs tabular-nums text-stone-400">
                     {index + 1}
                   </TableCell>
-                  <TableCell className="font-mono font-bold text-red-700">
+                  <TableCell className="font-mono text-sm tabular-nums font-semibold text-red-900">
                     {att.nim}
                   </TableCell>
-                  <TableCell className="font-semibold text-slate-900">
+                  <TableCell className="text-sm font-medium text-stone-900">
                     {att.name}
                   </TableCell>
-                  <TableCell className="text-slate-600 text-xs">
+                  <TableCell className="text-stone-600 text-xs">
                     {getProdiFromNim(att.nim)}
                   </TableCell>
-                  <TableCell className="text-slate-600">
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-[11px] text-slate-700">
+                  <TableCell className="text-stone-600">
+                    <span className="px-2.5 py-0.5 rounded-md bg-stone-100 font-semibold text-xs text-stone-700">
                       {getAngkatanFromNim(att.nim)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-slate-500 font-mono text-xs">
+                  <TableCell className="font-mono text-xs tabular-nums text-stone-500">
                     {att.scanned_at
                       ? att.scanned_at.split(" ")[1] || att.scanned_at
                       : "-"}

@@ -25,10 +25,10 @@ export default function BatchBreakdown({ data }: BatchBreakdownProps) {
   return (
     <div className="bg-white border border-slate-200/80 rounded-3xl p-6 lg:p-8 shadow-xs">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl lg:text-2xl font-black tracking-tight text-slate-900 uppercase">
+        <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-slate-900 uppercase">
           Partisipasi Angkatan
         </h2>
-        <span className="text-sm lg:text-base font-semibold text-slate-500">
+        <span className="text-base lg:text-lg font-medium text-slate-500">
           2022 - 2025
         </span>
       </div>
@@ -39,14 +39,14 @@ export default function BatchBreakdown({ data }: BatchBreakdownProps) {
           return (
             <div key={batch.year} className="space-y-2">
               <div className="flex items-baseline justify-between text-xl font-mono">
-                <span className="font-extrabold text-slate-800">
+                <span className="font-bold text-slate-800">
                   {batch.year}
                 </span>
-                <span className="font-bold text-slate-900 tabular-nums">
+                <span className="font-semibold text-slate-900 tabular-nums">
                   {batch.hadir}
                   <span className="text-slate-400 font-normal mx-1">/</span>
                   <span className="text-slate-500">{batch.total}</span>
-                  <span className="text-red-700 ml-2 font-black">
+                  <span className="text-red-700 ml-2 font-bold">
                     ({pct}%)
                   </span>
                 </span>

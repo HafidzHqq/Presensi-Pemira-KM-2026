@@ -61,9 +61,9 @@ export function Modal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="font-bold text-slate-900 text-base">{title}</h3>
+            <h3 className="font-semibold text-stone-900 text-lg">{title}</h3>
             {description && (
-              <p className="text-xs text-slate-500 mt-0.5">{description}</p>
+              <p className="text-sm text-stone-500 mt-0.5 measure">{description}</p>
             )}
           </div>
           <button

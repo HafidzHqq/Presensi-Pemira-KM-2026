@@ -1,6 +1,27 @@
 import type { Metadata } from "next";
+import { Source_Sans_3, Source_Serif_4, IBM_Plex_Mono } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import "./globals.css";
+
+const sourceSans = Source_Sans_3({
+  subsets: ["latin"],
+  variable: "--font-source-sans",
+  display: "swap",
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-source-serif",
+  display: "swap",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-plex-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Presensi Pemira KM ITERA",
@@ -16,8 +37,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className="antialiased min-h-screen bg-slate-50 text-slate-900">
+    <html
+      lang="id"
+      className={`${sourceSans.variable} ${sourceSerif.variable} ${plexMono.variable}`}
+    >
+      <body
+        className="font-sans antialiased text-slate-900 text-base leading-6 bg-stone-100 min-h-screen"
+      >
         <Navbar />
         {children}
       </body>

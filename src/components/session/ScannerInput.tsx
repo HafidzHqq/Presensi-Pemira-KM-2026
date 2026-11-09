@@ -88,7 +88,7 @@ export function ScannerInput({
           disabled={disabled}
           autoComplete="off"
           spellCheck={false}
-          className={`w-full py-4 pl-5 pr-28 text-2xl font-mono font-bold rounded-2xl border-2 transition-all shadow-xs ${
+          className={`w-full py-4 pl-5 pr-28 text-2xl font-mono font-bold tabular-nums placeholder:font-sans placeholder:text-base placeholder:font-normal rounded-2xl border-2 transition-all shadow-xs ${
             disabled
               ? "bg-slate-100 border-slate-300 text-slate-400 cursor-not-allowed"
               : isSubmitting

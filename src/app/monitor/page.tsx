@@ -113,10 +113,10 @@ export default function MonitorPage() {
             />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl lg:text-3xl font-black tracking-tight text-red-700 uppercase truncate">
+            <h1 className="text-3xl lg:text-4xl font-serif font-bold tracking-tight text-red-700 uppercase truncate">
               {session?.title || "PEMILIHAN RAYA KM ITERA 2026"}
             </h1>
-            <p className="text-sm lg:text-base font-semibold text-slate-500 truncate">
+            <p className="text-base lg:text-lg font-medium text-stone-500 truncate">
               Institut Teknologi Sumatera (ITERA) • Presensi Resmi
             </p>
           </div>
@@ -158,10 +158,10 @@ export default function MonitorPage() {
               <span>Jumlah Kehadiran Saat Ini</span>
             </div>
 
-            {/* Angka Kehadiran Raksasa: text-8xl sm:text-9xl lg:text-[12rem] font-black font-mono text-red-800 tabular-nums */}
+            {/* Angka Kehadiran Raksasa: text-8xl sm:text-9xl lg:text-[12rem] font-sans font-extrabold tabular-nums text-red-900 leading-none tracking-tight */}
             <div className="flex flex-col">
               <div
-                className={`text-8xl sm:text-9xl lg:text-[12rem] font-black font-mono text-red-800 tabular-nums leading-none tracking-tighter transition-transform duration-300 select-none ${
+                className={`text-8xl sm:text-9xl lg:text-[12rem] font-sans font-extrabold tabular-nums text-red-900 leading-none tracking-tight transition-transform duration-300 select-none ${
                   hasNewAttendee ? "scale-[1.02]" : "scale-100"
                 }`}
               >
@@ -169,7 +169,7 @@ export default function MonitorPage() {
               </div>
 
               {/* Label: Mahasiswa telah hadir di lokasi */}
-              <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-800 tracking-tight mt-2">
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-stone-800 tracking-tight mt-2">
                 Mahasiswa telah hadir di lokasi
               </div>
             </div>
@@ -177,11 +177,11 @@ export default function MonitorPage() {
 
           {/* Progress Bar (h-8, rounded-full, track bg-slate-200, isi bg-amber-400, transition-all duration-500) */}
           <div className="space-y-3 pt-4 border-t border-slate-100">
-            <div className="flex items-baseline justify-between text-xl lg:text-2xl font-bold text-slate-800">
-              <span className="font-extrabold text-slate-800">
+            <div className="flex items-baseline justify-between text-xl lg:text-2xl font-bold text-stone-800">
+              <span className="font-bold text-stone-800">
                 Persentase Kehadiran
               </span>
-              <span className="text-3xl lg:text-4xl font-black font-mono text-slate-900 tabular-nums">
+              <span className="text-3xl lg:text-4xl font-sans font-extrabold tabular-nums text-stone-900">
                 {stats.persentase.toFixed(1)}%
               </span>
             </div>
@@ -196,7 +196,7 @@ export default function MonitorPage() {
             </div>
 
             {/* Sub-label terbaca jelas dari 10m */}
-            <div className="flex items-center justify-between text-xl font-mono text-slate-600 font-bold pt-1">
+            <div className="flex items-center justify-between text-lg lg:text-xl font-mono text-stone-600 font-semibold tabular-nums pt-1">
               <span>{stats.totalHadir.toLocaleString("id-ID")} terdata</span>
               <span>Target: {stats.totalDpt.toLocaleString("id-ID")} DPT</span>
             </div>

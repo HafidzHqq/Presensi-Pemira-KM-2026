@@ -93,7 +93,7 @@ export function ScanStatusBanner({
           {/* Details */}
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs uppercase font-extrabold tracking-wider opacity-90">
+              <span className="text-base sm:text-lg font-semibold opacity-95">
                 {isSuccess && "Berhasil Hadir"}
                 {isDuplicate && "Sudah Absen"}
                 {isNotFound && "NIM Tidak Dikenal"}
@@ -101,7 +101,7 @@ export function ScanStatusBanner({
               </span>
               {result.angkatan && (
                 <span
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                  className={`px-2 py-0.5 rounded text-xs font-semibold ${
                     isDuplicate ? "bg-amber-500/30 text-slate-950" : "bg-white/20 text-white"
                   }`}
                 >
@@ -112,13 +112,13 @@ export function ScanStatusBanner({
 
             {/* Student Name */}
             {result.name && (
-              <h3 className="text-xl sm:text-2xl font-black tracking-tight mt-0.5 leading-snug">
+              <h3 className="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5 leading-tight">
                 {result.name}
               </h3>
             )}
 
             {/* NIM */}
-            <div className="text-sm sm:text-base font-mono font-bold mt-0.5 opacity-95">
+            <div className="text-lg sm:text-xl font-mono font-semibold tabular-nums mt-0.5 opacity-95">
               NIM: {result.nim}
             </div>
 

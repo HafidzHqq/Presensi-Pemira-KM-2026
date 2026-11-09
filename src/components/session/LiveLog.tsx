@@ -37,11 +37,11 @@ export function LiveLog({
       <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-red-700" />
-          <h3 className="font-bold text-slate-900 text-sm">
+          <h3 className="font-semibold text-slate-900 text-sm">
             Live Log (10 Scan Terakhir)
           </h3>
         </div>
-        <span className="text-[11px] font-mono text-slate-500">
+        <span className="text-xs font-mono tabular-nums text-slate-500">
           Total: {attendances.length}
         </span>
       </div>
@@ -88,18 +88,18 @@ export function LiveLog({
                   </span>
 
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900 truncate">
+                    <div className="text-base font-medium text-slate-900 truncate">
                       {item.name}
                     </div>
-                    <div className="text-[11px] font-mono text-red-700 font-semibold truncate">
+                    <div className="text-sm font-mono text-stone-500 tabular-nums truncate">
                       {item.nim}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 ml-3">
-                  <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-slate-400" />
+                  <span className="text-sm font-mono text-stone-400 tabular-nums flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-stone-400" />
                     {timeFormatted}
                   </span>
 

@@ -37,7 +37,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={`font-bold text-slate-900 text-base leading-snug tracking-tight ${className}`}
+      className={`font-semibold text-stone-900 text-xl leading-snug tracking-tight ${className}`}
       {...props}
     >
       {children}
@@ -51,7 +51,7 @@ export function CardDescription({
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={`text-xs text-slate-500 ${className}`} {...props}>
+    <p className={`text-sm text-stone-500 ${className}`} {...props}>
       {children}
     </p>
   );

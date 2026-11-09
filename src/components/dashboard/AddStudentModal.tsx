@@ -76,7 +76,7 @@ export function AddStudentModal({
         )}
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+          <label className="block text-sm font-medium text-slate-700 mb-1">
             Nomor Induk Mahasiswa (NIM)
           </label>
           <input
@@ -85,12 +85,12 @@ export function AddStudentModal({
             value={nim}
             onChange={(e) => setNim(e.target.value)}
             placeholder="Contoh: 121140089"
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base md:text-sm font-mono tabular-nums focus:ring-2 focus:ring-red-600 focus:outline-hidden"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+          <label className="block text-sm font-medium text-slate-700 mb-1">
             Nama Lengkap Mahasiswa
           </label>
           <input
@@ -99,7 +99,7 @@ export function AddStudentModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Budi Santoso"
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base md:text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
           />
         </div>
 
@@ -116,6 +116,7 @@ export function AddStudentModal({
             type="submit"
             variant="primary"
             disabled={loading || !nim.trim() || !name.trim()}
+            className="text-sm font-semibold"
           >
             {loading ? "Menyimpan..." : "Simpan Mahasiswa"}
           </Button>

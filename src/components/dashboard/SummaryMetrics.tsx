@@ -23,31 +23,34 @@ export function SummaryMetrics({
       : 0;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
-      {/* 1. Total Hadir (dengan progress bar partisipasi) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 w-full">
+      {/* 1. Total Hadir (VIP Solid Maroon Card) */}
+      <div className="bg-red-900 text-white rounded-xl p-6 shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col gap-1 min-w-0">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+            <span className="text-sm font-normal text-red-200">
               Total Hadir
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-red-700 font-mono tabular-nums tracking-tight">
+              <span className="text-3xl font-bold tabular-nums font-sans leading-none text-white tracking-tight">
                 {loading ? "..." : totalHadir.toLocaleString("id-ID")}
               </span>
-              <span className="text-xs font-semibold text-slate-500">
-                {loading ? "" : `${safePercentage}% partisipasi`}
+              <span className="text-xs font-medium text-amber-300 px-2 py-0.5 bg-red-950 rounded-md">
+                {loading ? "" : `${safePercentage}%`}
               </span>
             </div>
+            <span className="text-xs text-red-200 mt-1">
+              Mahasiswa hadir sesi ini
+            </span>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-slate-50 text-slate-500 border border-slate-200 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="p-3 rounded-lg bg-red-950 text-amber-400 shrink-0 flex items-center justify-center">
+            <CheckCircle2 className="w-6 h-6 stroke-[2]" />
           </div>
         </div>
 
-        {/* Progress bar tipis */}
+        {/* Progress Bar Kehadiran */}
         <div
-          className="w-full h-2 rounded-full bg-slate-100 overflow-hidden"
+          className="h-1.5 w-full bg-red-950 rounded-full mt-4 overflow-hidden"
           role="progressbar"
           aria-valuenow={safePercentage}
           aria-valuemin={0}
@@ -61,39 +64,43 @@ export function SummaryMetrics({
         </div>
       </div>
 
-      {/* 2. Total DPT */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            Total DPT
-          </span>
-          <span className="text-2xl font-black text-red-700 font-mono tabular-nums tracking-tight">
-            {loading ? "..." : totalDpt.toLocaleString("id-ID")}
-          </span>
-          <span className="text-xs text-slate-500 truncate">
-            Mahasiswa terdaftar
-          </span>
-        </div>
-        <div className="w-11 h-11 rounded-xl bg-slate-50 text-slate-500 border border-slate-200 flex items-center justify-center shrink-0">
-          <Users className="w-5 h-5" />
+      {/* 2. Total DPT (Solid White Card) */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-stone-100 flex flex-col justify-between">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="text-sm font-normal text-stone-500">
+              Total DPT
+            </span>
+            <span className="text-3xl font-bold tabular-nums font-sans leading-none text-stone-900 tracking-tight">
+              {loading ? "..." : totalDpt.toLocaleString("id-ID")}
+            </span>
+            <span className="text-xs text-stone-500 truncate mt-1">
+              Mahasiswa terdaftar
+            </span>
+          </div>
+          <div className="p-3 rounded-lg bg-stone-50 text-stone-600 shrink-0 flex items-center justify-center">
+            <Users className="w-6 h-6 stroke-[2]" />
+          </div>
         </div>
       </div>
 
-      {/* 3. Belum Hadir */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            Belum Hadir
-          </span>
-          <span className="text-2xl font-black text-red-700 font-mono tabular-nums tracking-tight">
-            {loading ? "..." : belumHadir.toLocaleString("id-ID")}
-          </span>
-          <span className="text-xs text-slate-500 truncate">
-            Sisa belum presensi
-          </span>
-        </div>
-        <div className="w-11 h-11 rounded-xl bg-slate-50 text-slate-500 border border-slate-200 flex items-center justify-center shrink-0">
-          <Clock className="w-5 h-5" />
+      {/* 3. Belum Hadir (Solid White Card) */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-stone-100 flex flex-col justify-between">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="text-sm font-normal text-stone-500">
+              Belum Hadir
+            </span>
+            <span className="text-3xl font-bold tabular-nums font-sans leading-none text-stone-900 tracking-tight">
+              {loading ? "..." : belumHadir.toLocaleString("id-ID")}
+            </span>
+            <span className="text-xs text-stone-500 truncate mt-1">
+              Sisa belum presensi
+            </span>
+          </div>
+          <div className="p-3 rounded-lg bg-stone-50 text-stone-600 shrink-0 flex items-center justify-center">
+            <Clock className="w-6 h-6 stroke-[2]" />
+          </div>
         </div>
       </div>
     </div>

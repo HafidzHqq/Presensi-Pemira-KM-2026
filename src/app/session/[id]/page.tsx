@@ -325,15 +325,15 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-400"></span>
                   )}
                 </span>
-                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <h1 className="text-base sm:text-lg font-serif font-bold text-stone-900 tracking-tight flex items-center gap-2">
                   {session.title}
                 </h1>
                 <Badge variant={isClosed ? "default" : "success"} size="sm">
                   {isClosed ? "Ditutup" : "Aktif"}
                 </Badge>
               </div>
-              <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
-                <span className="flex items-center gap-1 font-mono">
+              <div className="flex items-center gap-3 text-xs text-stone-500 mt-0.5">
+                <span className="flex items-center gap-1 font-mono tabular-nums">
                   <Radio className="w-3.5 h-3.5 text-red-600" />
                   Workstation ID: {session.id.slice(0, 8)}
                 </span>
@@ -430,11 +430,11 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
           <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-stone-900 flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-red-600" />
                   Terminal Pindai Barcode
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-sm text-stone-500 mt-0.5">
                   Arahkan scanner barcode ke KTM atau masukkan NIM mahasiswa secara langsung.
                 </p>
               </div>
@@ -504,7 +504,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+            <label className="block text-sm font-medium text-slate-700 mb-1">
               Nomor Induk Mahasiswa (NIM)
             </label>
             <input
@@ -513,13 +513,13 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
               value={registerNim}
               onChange={(e) => setRegisterNim(e.target.value)}
               placeholder="Contoh: 121140001"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 font-mono text-base md:text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-red-600"
               data-no-autofocus="true"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+            <label className="block text-sm font-medium text-slate-700 mb-1">
               Nama Lengkap Mahasiswa
             </label>
             <input
@@ -529,7 +529,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
               value={registerName}
               onChange={(e) => setRegisterName(e.target.value)}
               placeholder="Masukkan nama lengkap sesuai KTM..."
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
               data-no-autofocus="true"
             />
           </div>

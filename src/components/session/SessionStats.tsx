@@ -25,10 +25,10 @@ export function SessionStats({
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 leading-tight">
+            <h3 className="text-sm font-semibold text-slate-900 leading-tight">
               Statistik Kehadiran
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Sesi {status === "active" ? "Aktif" : "Ditutup"}
             </p>
           </div>
@@ -50,27 +50,27 @@ export function SessionStats({
       <div className="grid grid-cols-2 gap-3">
         {/* Total Hadir */}
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
             Total Hadir
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 font-mono">
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1 font-sans tabular-nums">
             {totalAttendance.toLocaleString("id-ID")}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">
+          <div className="text-xs text-slate-400 mt-0.5">
             dari {totalDpt.toLocaleString("id-ID")} DPT
           </div>
         </div>
 
         {/* Persentase terhadap DPT */}
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-between">
+          <div className="text-xs font-medium text-slate-500 uppercase tracking-wider flex items-center justify-between">
             <span>Partisipasi</span>
             <PieChart className="w-3.5 h-3.5 text-slate-400" />
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-red-700 mt-1 font-mono">
+          <div className="text-2xl sm:text-3xl font-bold text-red-700 mt-1 font-sans tabular-nums">
             {formattedPercentage}%
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+          <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
             <span>Hak Suara</span>
           </div>
