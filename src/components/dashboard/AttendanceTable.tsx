@@ -87,7 +87,7 @@ export function AttendanceTable({
                 colSpan={7}
                 icon={<Users className="w-8 h-8 text-slate-400" />}
                 title="Belum ada data kehadiran pada sesi ini"
-                description="Buka Workstation untuk melakukan scan barcode atau catat presensi pemilih."
+                description="Buka Workstation untuk mencatat presensi peserta."
               />
             ) : (
               attendances.map((att, index) => (

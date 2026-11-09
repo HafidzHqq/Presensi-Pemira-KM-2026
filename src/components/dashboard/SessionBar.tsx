@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Plus, ScanLine, Lock, Unlock, Trash2 } from "lucide-react";
+import { Plus, UserCheck, Lock, Unlock, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -140,7 +140,7 @@ export function SessionBar({
 
         {!hasActiveSession && (
           <p className="text-xs text-amber-600 mt-1">
-            Belum ada sesi aktif. Buat sesi baru untuk mulai scan.
+            Belum ada sesi aktif. Buat sesi baru untuk mulai mencatat presensi.
           </p>
         )}
       </div>
@@ -153,7 +153,7 @@ export function SessionBar({
               variant="primary"
               className="w-full sm:w-auto h-11 px-5 text-sm font-bold gap-2"
             >
-              <ScanLine className="w-5 h-5" />
+              <UserCheck className="w-5 h-5" />
               <span>Buka Workstation</span>
             </Button>
           </Link>
@@ -164,7 +164,7 @@ export function SessionBar({
             aria-disabled="true"
             className="w-full sm:w-auto h-11 px-5 text-sm font-bold gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <ScanLine className="w-5 h-5" />
+            <UserCheck className="w-5 h-5" />
             <span>Buka Workstation</span>
           </Button>
         )}

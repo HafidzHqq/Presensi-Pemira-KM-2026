@@ -139,7 +139,7 @@ export default function DashboardPage() {
     if (
       nextStatus === "closed" &&
       !confirm(
-        `Tutup sesi "${ses.title}"? Setelah ditutup, scan presensi tidak bisa lagi dilakukan pada sesi ini.`
+        `Tutup sesi "${ses.title}"? Setelah ditutup, pencatatan presensi tidak bisa lagi dilakukan pada sesi ini.`
       )
     ) {
       return;

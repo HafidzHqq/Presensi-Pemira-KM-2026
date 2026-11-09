@@ -125,7 +125,7 @@ export function ScanStatusBanner({
             {/* Duplicate Timestamp info */}
             {isDuplicate && result.firstScannedAt && (
               <div className="text-xs font-medium mt-1 text-slate-900/90">
-                Waktu scan pertama: <strong>{result.firstScannedAt}</strong>
+                Waktu input pertama: <strong>{result.firstScannedAt}</strong>
               </div>
             )}
 
