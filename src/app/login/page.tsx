@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Lock, Mail, Eye, EyeOff, Vote, CheckCircle2, AlertCircle } from "lucide-react";
 
-export default function LoginPage() {
+function LoginForm() {
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,7 +30,10 @@ export default function LoginPage() {
         throw new Error(data.error || "Email atau kata sandi tidak valid");
       }
 
-      window.location.href = "/";
+      // Kembali ke halaman yang tadi meminta login, bukan selalu ke "/".
+      const from = searchParams.get("from");
+      const safeTarget = from && from.startsWith("/") && !from.startsWith("//") ? from : "/";
+      window.location.href = safeTarget;
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan saat masuk");
     } finally {
@@ -171,5 +176,19 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-slate-50">
+          <div className="w-8 h-8 border-2 border-slate-200 border-t-red-700 rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

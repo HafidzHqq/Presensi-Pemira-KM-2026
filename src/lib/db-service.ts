@@ -211,6 +211,12 @@ export async function updateStudent(
     name: cleanName,
   };
 
+  // ID dokumen presensi bersifat deterministik (`sessionId_nim`), jadi saat NIM
+  // berubah dokumen lama harus dipindahkan agar riwayat presensi tetap menempel.
+  if (current.nim !== cleanNim) {
+    await migrateAttendanceNim(current.nim, cleanNim);
+  }
+
   await setDoc(
     doc(getDb(), COLLECTIONS.students, id),
     updated as unknown as Record<string, unknown>
@@ -220,8 +226,65 @@ export async function updateStudent(
   return updated;
 }
 
+/**
+ * Pindahkan seluruh dokumen presensi dari satu NIM ke NIM baru.
+ * Dipakai saat admin mengubah NIM mahasiswa agar riwayat presensinya tidak hilang
+ * dan tidak tertinggal dengan ID dokumen lama.
+ */
+async function migrateAttendanceNim(oldNim: string, newNim: string): Promise<void> {
+  const snapshot = await getDocs(
+    query(collection(getDb(), COLLECTIONS.attendance), where("nim", "==", oldNim))
+  );
+  if (snapshot.empty) return;
+
+  const rows = snapshot.docs.map((entry) => entry.data() as Attendance);
+  const oldRefs = snapshot.docs.map((entry) => entry.ref);
+
+  for (let i = 0; i < rows.length; i += BATCH_LIMIT) {
+    const chunk = rows.slice(i, i + BATCH_LIMIT);
+    const batch = writeBatch(getDb());
+    chunk.forEach((row) => {
+      const newId = attendanceDocId(row.session_id, newNim);
+      batch.set(doc(getDb(), COLLECTIONS.attendance, newId), {
+        ...row,
+        id: newId,
+        nim: newNim,
+      });
+    });
+    await batch.commit();
+  }
+
+  for (let i = 0; i < oldRefs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(getDb());
+    oldRefs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+}
+
 export async function deleteStudent(id: string): Promise<boolean> {
   await ensureSeeded();
+
+  // Ambil NIM lebih dulu supaya presensi milik mahasiswa ini bisa ikut dibersihkan.
+  const student = await getDocData<Student>(COLLECTIONS.students, id);
+  if (!student) return false;
+
+  // Cascade manual: hapus seluruh presensi mahasiswa ini di semua sesi,
+  // supaya tidak tersisa dokumen presensi "yatim" yang tetap terhitung di
+  // statistik kehadiran.
+  const attendanceSnapshot = await getDocs(
+    query(
+      collection(getDb(), COLLECTIONS.attendance),
+      where("nim", "==", student.nim)
+    )
+  );
+  const attendanceRefs = attendanceSnapshot.docs.map((entry) => entry.ref);
+
+  for (let i = 0; i < attendanceRefs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(getDb());
+    attendanceRefs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+
   await removeDoc(COLLECTIONS.students, id);
   invalidateStudentCache();
   return true;
@@ -522,50 +585,8 @@ export async function deleteAttendance(sessionId: string, nim: string): Promise<
   return true;
 }
 
-export function getProdiFromNim(nim: string): string {
-  const clean = (nim || "").trim();
-  if (clean.length >= 5 && clean.startsWith("1")) {
-    const code = clean.substring(3, 5);
-    const prodiMap: Record<string, string> = {
-      "14": "Teknik Informatika",
-      "12": "Teknik Geofisika",
-      "25": "Teknik Lingkungan",
-      "16": "Matematika",
-      "11": "Teknik Sipil",
-      "13": "Teknik Elektro",
-      "15": "Teknik Geomatika",
-      "17": "Fisika",
-      "18": "Kimia",
-      "19": "Biologi",
-      "21": "Teknik Kimia",
-      "22": "Teknik Industri",
-      "23": "Perencanaan Wilayah & Kota",
-      "24": "Arsitektur",
-      "26": "Teknik Kelautan",
-      "27": "Desain Komunikasi Visual",
-      "28": "Sains Aktuaria",
-      "29": "Rekayasa Kehutanan",
-      "30": "Teknik Biomedis",
-      "31": "Rekayasa Instrumentasi & Otomasi",
-      "32": "Teknik Perminyakan",
-      "33": "Sains Data",
-      "01": "Teknik Informatika",
-    };
-    if (prodiMap[code]) return prodiMap[code];
-  }
-  return "Teknik & Sains";
-}
-
-export function getAngkatanFromNim(nim: string): string {
-  const clean = (nim || "").trim();
-  if (clean.startsWith("1") && clean.length >= 3) {
-    return "20" + clean.substring(1, 3);
-  }
-  if (clean.length >= 2) {
-    const prefix = clean.substring(0, 2);
-    if (["20", "21", "22", "23", "24", "25", "26"].includes(prefix)) {
-      return "20" + prefix;
-    }
-  }
-  return "2024";
-}
+// Parsing NIM dipakai bersama oleh client dan server. Didefinisikan sekali di
+// `nim-utils.ts` lalu di-re-export di sini agar tidak ada dua implementasi
+// yang bisa berbeda hasilnya (dulu client menampilkan "-" untuk NIM 22xxxxxx
+// sementara server menghitungnya "2022").
+export { getProdiFromNim, getAngkatanFromNim } from "./nim-utils";

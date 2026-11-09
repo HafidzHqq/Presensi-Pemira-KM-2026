@@ -1,6 +1,5 @@
 export * from "./SummaryMetrics";
-export * from "./SessionControl";
-export { SessionBar, type SessionBarProps } from "./SessionBar";
+export { SessionBar, type SessionBarProps, type SessionItem } from "./SessionBar";
 export * from "./TableToolbar";
 export * from "./DptTable";
 export * from "./AttendanceTable";

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Papa from "papaparse";
 import QRCode from "qrcode";
+import { useDebounce } from "@/hooks/useDebounce";
 
 interface Student {
   id: string;
@@ -31,6 +32,8 @@ export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  // Tunda query 300ms supaya mengetik tidak memicu satu request HTTP per huruf.
+  const debouncedSearch = useDebounce(search, 300);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Modals state
@@ -70,8 +73,8 @@ export default function StudentsPage() {
   };
 
   useEffect(() => {
-    fetchStudents(search);
-  }, [search]);
+    fetchStudents(debouncedSearch);
+  }, [debouncedSearch]);
 
   // Handle Create Student
   const handleCreateSubmit = async (e: React.FormEvent) => {

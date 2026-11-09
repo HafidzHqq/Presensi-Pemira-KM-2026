@@ -154,6 +154,8 @@ export async function GET(req: NextRequest) {
       angkatanStats: angkatanList,
       hourlyParticipation: hourlyPoints,
       recentVerifications: verificationRows,
+      // Daftar presensi sesi terpilih, dipakai tabel "Daftar Hadir Sesi Ini".
+      attendances,
     });
   } catch (err: unknown) {
     console.error("Dashboard stats error:", err);

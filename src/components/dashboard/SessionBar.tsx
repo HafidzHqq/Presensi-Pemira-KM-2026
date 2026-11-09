@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Plus, ScanLine } from "lucide-react";
+import { Plus, ScanLine, Lock, Unlock, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -20,6 +20,14 @@ export interface SessionBarProps {
   currentSession: SessionItem | null;
   onSelectSession: (session: SessionItem) => void;
   onOpenNewSessionModal: () => void;
+  /** Tutup sesi (status -> closed). Endpoint: PUT /api/sessions/[id] */
+  onCloseSession?: (session: SessionItem) => void;
+  /** Buka kembali sesi yang sudah ditutup. */
+  onReopenSession?: (session: SessionItem) => void;
+  /** Hapus sesi beserta presensinya. Endpoint: DELETE /api/sessions/[id] */
+  onDeleteSession?: (session: SessionItem) => void;
+  /** Menonaktifkan tombol saat proses tutup/buka/hapus berjalan. */
+  sessionActionPending?: boolean;
 }
 
 export function SessionBar({
@@ -27,6 +35,10 @@ export function SessionBar({
   currentSession,
   onSelectSession,
   onOpenNewSessionModal,
+  onCloseSession,
+  onReopenSession,
+  onDeleteSession,
+  sessionActionPending = false,
 }: SessionBarProps) {
   const hasActiveSession = Boolean(
     currentSession && currentSession.status === "active"
@@ -82,6 +94,48 @@ export function SessionBar({
             <Plus className="w-3.5 h-3.5 text-slate-600" />
             <span>Sesi Baru</span>
           </Button>
+
+          {currentSession && onCloseSession && currentSession.status === "active" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={sessionActionPending}
+              onClick={() => onCloseSession(currentSession)}
+              className="gap-1.5 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Lock className="w-3.5 h-3.5 text-slate-600" />
+              <span>Tutup Sesi</span>
+            </Button>
+          )}
+
+          {currentSession && onReopenSession && currentSession.status === "closed" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={sessionActionPending}
+              onClick={() => onReopenSession(currentSession)}
+              className="gap-1.5 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Unlock className="w-3.5 h-3.5 text-slate-600" />
+              <span>Buka Kembali</span>
+            </Button>
+          )}
+
+          {currentSession && onDeleteSession && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={sessionActionPending}
+              onClick={() => onDeleteSession(currentSession)}
+              className="gap-1.5 shrink-0 text-red-700 border-red-200 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Hapus</span>
+            </Button>
+          )}
         </div>
 
         {!hasActiveSession && (
