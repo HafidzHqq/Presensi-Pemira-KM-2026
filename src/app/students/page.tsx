@@ -9,16 +9,13 @@ import {
   Search,
   Edit2,
   Trash2,
-  QrCode,
   Upload,
   AlertCircle,
   CheckCircle,
   X,
-  Printer,
   FileText
 } from "lucide-react";
 import Papa from "papaparse";
-import QRCode from "qrcode";
 import { useDebounce } from "@/hooks/useDebounce";
 
 interface Student {
@@ -40,16 +37,10 @@ export default function StudentsPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
-  const [isPrintAllCardsOpen, setIsPrintAllCardsOpen] = useState(false);
 
   // Form states
   const [formData, setFormData] = useState({ id: "", nim: "", name: "" });
   const [formSubmitting, setFormSubmitting] = useState(false);
-
-  // Active QR preview
-  const [selectedStudentForQr, setSelectedStudentForQr] = useState<Student | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
 
   // Import state
   const [importPreview, setImportPreview] = useState<{ nim: string; name: string }[]>([]);
@@ -143,22 +134,6 @@ export default function StudentsPage() {
       fetchStudents(search);
     } catch (err: unknown) {
       setStatusMessage({ type: "error", text: err instanceof Error ? err.message : "Gagal menghapus" });
-    }
-  };
-
-  // Open QR modal
-  const handleOpenQr = async (student: Student) => {
-    setSelectedStudentForQr(student);
-    try {
-      const url = await QRCode.toDataURL(student.nim, {
-        width: 320,
-        margin: 2,
-        color: { dark: "#0f172a", light: "#ffffff" },
-      });
-      setQrDataUrl(url);
-      setIsQrModalOpen(true);
-    } catch (err) {
-      console.error(err);
     }
   };
 
@@ -294,16 +269,6 @@ export default function StudentsPage() {
               <Download className="w-4 h-4 text-blue-600" />
               <span>Ekspor CSV</span>
             </button>
-
-            <button
-              onClick={() => setIsPrintAllCardsOpen(true)}
-              disabled={students.length === 0}
-              title="Tampilkan Kartu Barcode/QR untuk simulasi presensi"
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-sm font-medium rounded-xl shadow-sm transition-colors"
-            >
-              <QrCode className="w-4 h-4 text-amber-600" />
-              <span>Simulasi Kartu Mahasiswa</span>
-            </button>
           </div>
         </div>
 
@@ -360,21 +325,20 @@ export default function StudentsPage() {
                   <th className="px-6 py-3.5">NIM Mahasiswa</th>
                   <th className="px-6 py-3.5">Nama Lengkap</th>
                   <th className="px-6 py-3.5">Terdaftar Sejak</th>
-                  <th className="px-6 py-3.5 text-center w-36">Kartu / QR</th>
                   <th className="px-6 py-3.5 text-right w-28">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
                       <div className="w-6 h-6 border-2 border-red-700 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                       Memuat data mahasiswa...
                     </td>
                   </tr>
                 ) : students.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
                       <FileSpreadsheet className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                       <p className="font-medium text-slate-700">Tidak ada data mahasiswa</p>
                       <p className="text-xs text-slate-400 mt-1">
@@ -394,15 +358,6 @@ export default function StudentsPage() {
                       </td>
                       <td className="px-6 py-4 text-xs text-slate-500">
                         {student.created_at ? student.created_at.slice(0, 16) : "-"}
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <button
-                          onClick={() => handleOpenQr(student)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium transition-colors cursor-pointer"
-                        >
-                          <QrCode className="w-3.5 h-3.5" />
-                          <span>Lihat QR</span>
-                        </button>
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1">
