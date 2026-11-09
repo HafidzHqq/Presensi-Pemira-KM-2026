@@ -3,7 +3,7 @@ import { listSessions, createSession } from "@/lib/db-service";
 
 export async function GET() {
   try {
-    const sessions = listSessions();
+    const sessions = await listSessions();
     return NextResponse.json({ success: true, data: sessions });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal mengambil daftar sesi";
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const session = createSession({ title, date, note });
+    const session = await createSession({ title, date, note });
     return NextResponse.json({ success: true, data: session }, { status: 201 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal membuat sesi";

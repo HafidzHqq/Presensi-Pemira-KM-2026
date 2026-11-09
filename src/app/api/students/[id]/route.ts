@@ -17,7 +17,7 @@ export async function PUT(
       );
     }
 
-    const updated = updateStudent(id, nim, name);
+    const updated = await updateStudent(id, nim, name);
     return NextResponse.json({ success: true, data: updated });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal memperbarui mahasiswa";
@@ -31,12 +31,12 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const existing = getStudentById(id);
+    const existing = await getStudentById(id);
     if (!existing) {
       return NextResponse.json({ error: "Mahasiswa tidak ditemukan." }, { status: 404 });
     }
 
-    deleteStudent(id);
+    await deleteStudent(id);
     return NextResponse.json({ success: true, message: "Mahasiswa berhasil dihapus." });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal menghapus mahasiswa";

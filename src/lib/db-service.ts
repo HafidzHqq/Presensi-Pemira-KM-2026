@@ -1,5 +1,27 @@
-import { getDb, Student, Session, Attendance, Admin } from "./db";
 import crypto from "node:crypto";
+import {
+  collection,
+  doc,
+  getCountFromServer,
+  getDocs,
+  query,
+  setDoc,
+  where,
+  writeBatch,
+} from "firebase/firestore";
+import {
+  getDb,
+  ensureSeeded,
+  COLLECTIONS,
+  attendanceDocId,
+  nowLocalSqlString,
+  getDocData,
+  removeDoc,
+  type Student,
+  type Session,
+  type Attendance,
+  type Admin,
+} from "./db";
 
 export interface AttendanceResult {
   status: "success" | "already_attended" | "not_found" | "session_closed" | "error";
@@ -11,131 +33,222 @@ export interface AttendanceResult {
   attendance?: Attendance;
 }
 
-// ----------------- ADMIN / AUTH -----------------
-export function findAdminByEmail(email: string): Admin | null {
-  const db = getDb();
-  const stmt = db.prepare("SELECT * FROM admins WHERE lower(email) = lower(?)");
-  const row = stmt.get(email.trim()) as Admin | undefined;
-  return row || null;
+// ----------------- HELPERS -----------------
+
+/** Batas aman operasi per write batch Firestore (maksimum resmi 500). */
+const BATCH_LIMIT = 400;
+
+/** Cache singkat daftar mahasiswa untuk endpoint agregat (monitor/stats). */
+const STUDENT_LIST_TTL_MS = 15_000;
+
+let studentCache: { data: Student[]; expiresAt: number } | null = null;
+
+async function getAllDocuments<T>(collectionName: string): Promise<T[]> {
+  const snapshot = await getDocs(collection(getDb(), collectionName));
+  return snapshot.docs.map((entry) => entry.data() as T);
 }
 
-export function findAdminById(id: string): Admin | null {
-  const db = getDb();
-  const stmt = db.prepare("SELECT * FROM admins WHERE id = ?");
-  const row = stmt.get(id) as Admin | undefined;
-  return row || null;
+function sortByNim<T extends { nim: string }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => a.nim.localeCompare(b.nim, "id"));
+}
+
+/** Setara ORDER BY date DESC, created_at DESC. */
+function sortSessionsNewestFirst(sessions: Session[]): Session[] {
+  return [...sessions].sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.created_at || "").localeCompare(a.created_at || "");
+  });
+}
+
+/** Setara ORDER BY scanned_at DESC. */
+function sortAttendanceNewestFirst(rows: Attendance[]): Attendance[] {
+  return [...rows].sort((a, b) =>
+    (b.scanned_at || "").localeCompare(a.scanned_at || "")
+  );
+}
+
+async function countAttendanceForSession(sessionId: string): Promise<number> {
+  const snapshot = await getCountFromServer(
+    query(
+      collection(getDb(), COLLECTIONS.attendance),
+      where("session_id", "==", sessionId)
+    )
+  );
+  return snapshot.data().count;
+}
+
+async function withTotalAttendance<T extends Session>(
+  session: T
+): Promise<T & { total_attendance: number }> {
+  const total = await countAttendanceForSession(session.id);
+  return { ...session, total_attendance: total };
+}
+
+async function getAllStudentsCached(): Promise<Student[]> {
+  const now = Date.now();
+  if (studentCache && studentCache.expiresAt > now) {
+    return studentCache.data;
+  }
+  const students = sortByNim(await getAllDocuments<Student>(COLLECTIONS.students));
+  studentCache = { data: students, expiresAt: now + STUDENT_LIST_TTL_MS };
+  return students;
+}
+
+function invalidateStudentCache(): void {
+  studentCache = null;
+}
+
+/** Daftar seluruh mahasiswa tanpa cache (untuk halaman data master). */
+export async function listAllStudents(): Promise<Student[]> {
+  await ensureSeeded();
+  return sortByNim(await getAllDocuments<Student>(COLLECTIONS.students));
+}
+
+/** Daftar mahasiswa dari cache singkat, dipakai perhitungan agregat monitor/dashboard. */
+export async function listAllStudentsCached(): Promise<Student[]> {
+  await ensureSeeded();
+  return getAllStudentsCached();
+}
+
+// ----------------- ADMIN / AUTH -----------------
+export async function findAdminByEmail(email: string): Promise<Admin | null> {
+  await ensureSeeded();
+  const target = email.trim().toLowerCase();
+  const admins = await getAllDocuments<Admin>(COLLECTIONS.admins);
+  return admins.find((admin) => admin.email.toLowerCase() === target) || null;
+}
+
+export async function findAdminById(id: string): Promise<Admin | null> {
+  await ensureSeeded();
+  return getDocData<Admin>(COLLECTIONS.admins, id);
 }
 
 // ----------------- STUDENTS -----------------
-export function listStudents(search?: string): Student[] {
-  const db = getDb();
+export async function listStudents(search?: string): Promise<Student[]> {
+  await ensureSeeded();
+  const students = await getAllStudentsCached();
+
   if (search && search.trim()) {
-    const q = `%${search.trim()}%`;
-    const stmt = db.prepare(`
-      SELECT * FROM students 
-      WHERE nim LIKE ? OR name LIKE ? 
-      ORDER BY nim ASC
-    `);
-    return stmt.all(q, q) as unknown as Student[];
+    const needle = search.trim().toLowerCase();
+    return students.filter(
+      (student) =>
+        student.nim.toLowerCase().includes(needle) ||
+        student.name.toLowerCase().includes(needle)
+    );
   }
 
-  const stmt = db.prepare("SELECT * FROM students ORDER BY nim ASC");
-  return stmt.all() as unknown as Student[];
+  return students;
 }
 
-export function getStudentByNim(nim: string): Student | null {
-  const db = getDb();
+export async function getStudentByNim(nim: string): Promise<Student | null> {
+  await ensureSeeded();
   const cleanNim = nim.trim();
-  const stmt = db.prepare("SELECT * FROM students WHERE nim = ?");
-  const row = stmt.get(cleanNim) as Student | undefined;
-  return row || null;
+  if (!cleanNim) return null;
+
+  // Query langsung pada field nim (1 dokumen dibaca), bukan seluruh koleksi.
+  const snapshot = await getDocs(
+    query(collection(getDb(), COLLECTIONS.students), where("nim", "==", cleanNim))
+  );
+  if (snapshot.empty) return null;
+  return snapshot.docs[0].data() as Student;
 }
 
-export function getStudentById(id: string): Student | null {
-  const db = getDb();
-  const stmt = db.prepare("SELECT * FROM students WHERE id = ?");
-  const row = stmt.get(id) as Student | undefined;
-  return row || null;
+export async function getStudentById(id: string): Promise<Student | null> {
+  await ensureSeeded();
+  return getDocData<Student>(COLLECTIONS.students, id);
 }
 
-export function createStudent(nim: string, name: string): Student {
-  const db = getDb();
+export async function createStudent(nim: string, name: string): Promise<Student> {
+  await ensureSeeded();
   const cleanNim = nim.trim();
   const cleanName = name.trim();
 
-  const existing = getStudentByNim(cleanNim);
+  const existing = await getStudentByNim(cleanNim);
   if (existing) {
     throw new Error(`Mahasiswa dengan NIM ${cleanNim} sudah terdaftar.`);
   }
 
   const id = crypto.randomUUID();
-  const now = new Date().toISOString();
-  const stmt = db.prepare(`
-    INSERT INTO students (id, nim, name, created_at)
-    VALUES (?, ?, ?, datetime('now', 'localtime'))
-  `);
-  stmt.run(id, cleanNim, cleanName);
+  const createdAt = nowLocalSqlString();
+  const student: Student = {
+    id,
+    nim: cleanNim,
+    name: cleanName,
+    created_at: createdAt,
+  };
 
-  return { id, nim: cleanNim, name: cleanName, created_at: now };
+  await setDoc(
+    doc(getDb(), COLLECTIONS.students, id),
+    student as unknown as Record<string, unknown>
+  );
+  invalidateStudentCache();
+
+  return student;
 }
 
-export function updateStudent(id: string, nim: string, name: string): Student {
-  const db = getDb();
+export async function updateStudent(
+  id: string,
+  nim: string,
+  name: string
+): Promise<Student> {
+  await ensureSeeded();
   const cleanNim = nim.trim();
   const cleanName = name.trim();
 
-  // Check unique NIM conflict
-  const existingWithNim = getStudentByNim(cleanNim);
+  const existingWithNim = await getStudentByNim(cleanNim);
   if (existingWithNim && existingWithNim.id !== id) {
     throw new Error(`NIM ${cleanNim} sudah digunakan oleh mahasiswa lain.`);
   }
 
-  const stmt = db.prepare(`
-    UPDATE students
-    SET nim = ?, name = ?
-    WHERE id = ?
-  `);
-  stmt.run(cleanNim, cleanName, id);
-
-  const updated = getStudentById(id);
-  if (!updated) {
+  const current = await getStudentById(id);
+  if (!current) {
     throw new Error("Mahasiswa tidak ditemukan.");
   }
+
+  const updated: Student = {
+    ...current,
+    nim: cleanNim,
+    name: cleanName,
+  };
+
+  await setDoc(
+    doc(getDb(), COLLECTIONS.students, id),
+    updated as unknown as Record<string, unknown>
+  );
+  invalidateStudentCache();
+
   return updated;
 }
 
-export function deleteStudent(id: string): boolean {
-  const db = getDb();
-  const stmt = db.prepare("DELETE FROM students WHERE id = ?");
-  stmt.run(id);
+export async function deleteStudent(id: string): Promise<boolean> {
+  await ensureSeeded();
+  await removeDoc(COLLECTIONS.students, id);
+  invalidateStudentCache();
   return true;
 }
 
-export function getStudentsCount(): number {
-  const db = getDb();
-  const stmt = db.prepare("SELECT COUNT(*) as count FROM students");
-  const res = stmt.get() as { count: number } | undefined;
-  return res?.count || 0;
+export async function getStudentsCount(): Promise<number> {
+  await ensureSeeded();
+  const snapshot = await getCountFromServer(collection(getDb(), COLLECTIONS.students));
+  return snapshot.data().count;
 }
 
-export function importStudents(records: { nim: string; name: string }[]): {
+export async function importStudents(
+  records: { nim: string; name: string }[]
+): Promise<{
   inserted: number;
   updated: number;
   errors: { row: number; nim?: string; error: string }[];
-} {
-  const db = getDb();
+}> {
+  await ensureSeeded();
   let inserted = 0;
   let updated = 0;
   const errors: { row: number; nim?: string; error: string }[] = [];
 
-  const findStmt = db.prepare("SELECT id FROM students WHERE nim = ?");
-  const insertStmt = db.prepare(`
-    INSERT INTO students (id, nim, name, created_at)
-    VALUES (?, ?, ?, datetime('now', 'localtime'))
-  `);
-  const updateStmt = db.prepare(`
-    UPDATE students SET name = ? WHERE id = ?
-  `);
+  const existingStudents = await getAllDocuments<Student>(COLLECTIONS.students);
+  const idByNim = new Map(existingStudents.map((student) => [student.nim, student.id]));
+  const operations: { id: string; data: Record<string, unknown> }[] = [];
+  const createdAt = nowLocalSqlString();
 
   records.forEach((record, idx) => {
     const rowNum = idx + 1;
@@ -151,130 +264,175 @@ export function importStudents(records: { nim: string; name: string }[]): {
       return;
     }
 
-    try {
-      const existing = findStmt.get(cleanNim) as { id: string } | undefined;
-      if (existing) {
-        updateStmt.run(cleanName, existing.id);
-        updated++;
-      } else {
-        insertStmt.run(crypto.randomUUID(), cleanNim, cleanName);
-        inserted++;
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gagal menyimpan baris";
-      errors.push({ row: rowNum, nim: cleanNim, error: msg });
+    const existingId = idByNim.get(cleanNim);
+    if (existingId) {
+      operations.push({ id: existingId, data: { name: cleanName } });
+      updated++;
+      return;
     }
+
+    const id = crypto.randomUUID();
+    idByNim.set(cleanNim, id);
+    operations.push({
+      id,
+      data: { id, nim: cleanNim, name: cleanName, created_at: createdAt },
+    });
+    inserted++;
   });
 
+  try {
+    for (let i = 0; i < operations.length; i += BATCH_LIMIT) {
+      const batch = writeBatch(getDb());
+      for (const operation of operations.slice(i, i + BATCH_LIMIT)) {
+        batch.set(doc(getDb(), COLLECTIONS.students, operation.id), operation.data, {
+          merge: true,
+        });
+      }
+      await batch.commit();
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Gagal menyimpan data import.";
+    errors.push({ row: 0, error: msg });
+  }
+
+  invalidateStudentCache();
   return { inserted, updated, errors };
 }
 
 // ----------------- SESSIONS -----------------
-export function listSessions(): Session[] {
-  const db = getDb();
-  const stmt = db.prepare(`
-    SELECT s.*, 
-      (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) as total_attendance
-    FROM sessions s
-    ORDER BY s.date DESC, s.created_at DESC
-  `);
-  return stmt.all() as unknown as Session[];
+export async function listSessions(): Promise<Session[]> {
+  await ensureSeeded();
+  const sessions = sortSessionsNewestFirst(
+    await getAllDocuments<Session>(COLLECTIONS.sessions)
+  );
+  return Promise.all(sessions.map((session) => withTotalAttendance(session)));
 }
 
-export function getSessionById(id: string): (Session & { total_attendance: number }) | null {
-  const db = getDb();
-  const stmt = db.prepare(`
-    SELECT s.*, 
-      (SELECT COUNT(*) FROM attendance a WHERE a.session_id = s.id) as total_attendance
-    FROM sessions s
-    WHERE s.id = ?
-  `);
-  const row = stmt.get(id) as (Session & { total_attendance: number }) | undefined;
-  return row || null;
+export async function getSessionById(
+  id: string
+): Promise<(Session & { total_attendance: number }) | null> {
+  await ensureSeeded();
+  const session = await getDocData<Session>(COLLECTIONS.sessions, id);
+  if (!session) return null;
+  return withTotalAttendance(session);
 }
 
-export function createSession(data: {
+export async function createSession(data: {
   title: string;
   date: string;
   note?: string;
-}): Session {
-  const db = getDb();
+}): Promise<Session> {
+  await ensureSeeded();
   const id = crypto.randomUUID();
-  const stmt = db.prepare(`
-    INSERT INTO sessions (id, title, date, note, status, created_at)
-    VALUES (?, ?, ?, ?, 'active', datetime('now', 'localtime'))
-  `);
-  stmt.run(id, data.title.trim(), data.date.trim(), data.note?.trim() || null);
+  const session = {
+    id,
+    title: data.title.trim(),
+    date: data.date.trim(),
+    note: data.note?.trim() || null,
+    status: "active" as const,
+    created_at: nowLocalSqlString(),
+  };
 
-  const created = getSessionById(id);
-  if (!created) {
-    throw new Error("Gagal membuat sesi.");
-  }
-  return created;
+  await setDoc(
+    doc(getDb(), COLLECTIONS.sessions, id),
+    session as unknown as Record<string, unknown>
+  );
+
+  return { ...session, total_attendance: 0 };
 }
 
-export function updateSessionStatus(id: string, status: "active" | "closed"): Session {
-  const db = getDb();
-  const stmt = db.prepare("UPDATE sessions SET status = ? WHERE id = ?");
-  stmt.run(status, id);
-
-  const updated = getSessionById(id);
-  if (!updated) {
-    throw new Error("Sesi tidak ditemukan.");
-  }
-  return updated;
-}
-
-export function updateSession(
+export async function updateSessionStatus(
   id: string,
-  data: { title?: string; date?: string; note?: string; status?: "active" | "closed" }
-): Session {
-  const db = getDb();
-  const current = getSessionById(id);
+  status: "active" | "closed"
+): Promise<Session> {
+  await ensureSeeded();
+  const current = await getSessionById(id);
   if (!current) {
     throw new Error("Sesi tidak ditemukan.");
   }
 
-  const title = data.title !== undefined ? data.title.trim() : current.title;
-  const date = data.date !== undefined ? data.date.trim() : current.date;
-  const note = data.note !== undefined ? data.note.trim() : current.note;
-  const status = data.status !== undefined ? data.status : current.status;
+  const { total_attendance: _ignored, ...session } = current;
+  const updated = { ...session, status };
+  await setDoc(
+    doc(getDb(), COLLECTIONS.sessions, id),
+    updated as unknown as Record<string, unknown>
+  );
 
-  const stmt = db.prepare(`
-    UPDATE sessions
-    SET title = ?, date = ?, note = ?, status = ?
-    WHERE id = ?
-  `);
-  stmt.run(title, date, note || null, status, id);
-
-  return getSessionById(id)!;
+  return updated;
 }
 
-export function deleteSession(id: string): boolean {
-  const db = getDb();
-  const stmt = db.prepare("DELETE FROM sessions WHERE id = ?");
-  stmt.run(id);
+export async function updateSession(
+  id: string,
+  data: { title?: string; date?: string; note?: string; status?: "active" | "closed" }
+): Promise<Session> {
+  await ensureSeeded();
+  const current = await getSessionById(id);
+  if (!current) {
+    throw new Error("Sesi tidak ditemukan.");
+  }
+
+  const updated = {
+    id,
+    title: data.title !== undefined ? data.title.trim() : current.title,
+    date: data.date !== undefined ? data.date.trim() : current.date,
+    note: data.note !== undefined ? data.note.trim() || null : current.note,
+    status: data.status !== undefined ? data.status : current.status,
+    created_at: current.created_at,
+  };
+
+  await setDoc(
+    doc(getDb(), COLLECTIONS.sessions, id),
+    updated as unknown as Record<string, unknown>
+  );
+
+  return updated;
+}
+
+export async function deleteSession(id: string): Promise<boolean> {
+  await ensureSeeded();
+
+  // Cascade manual: hapus seluruh presensi milik sesi ini (setara ON DELETE CASCADE).
+  const attendanceSnapshot = await getDocs(
+    query(
+      collection(getDb(), COLLECTIONS.attendance),
+      where("session_id", "==", id)
+    )
+  );
+  const attendanceRefs = attendanceSnapshot.docs.map((entry) => entry.ref);
+
+  for (let i = 0; i < attendanceRefs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(getDb());
+    attendanceRefs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+
+  await removeDoc(COLLECTIONS.sessions, id);
   return true;
 }
 
 // ----------------- ATTENDANCE -----------------
-export function listAttendanceBySession(sessionId: string): Attendance[] {
-  const db = getDb();
-  const stmt = db.prepare(`
-    SELECT * FROM attendance
-    WHERE session_id = ?
-    ORDER BY scanned_at DESC
-  `);
-  return stmt.all(sessionId) as unknown as Attendance[];
+export async function listAttendanceBySession(
+  sessionId: string
+): Promise<Attendance[]> {
+  await ensureSeeded();
+  const snapshot = await getDocs(
+    query(
+      collection(getDb(), COLLECTIONS.attendance),
+      where("session_id", "==", sessionId)
+    )
+  );
+  return sortAttendanceNewestFirst(
+    snapshot.docs.map((entry) => entry.data() as Attendance)
+  );
 }
 
-export function recordAttendance(
+export async function recordAttendance(
   sessionId: string,
   rawNim: string,
   allowAutoRegisterName?: string
-): AttendanceResult {
-  const db = getDb();
-  const session = getSessionById(sessionId);
+): Promise<AttendanceResult> {
+  await ensureSeeded();
+  const session = await getSessionById(sessionId);
 
   if (!session) {
     return {
@@ -299,12 +457,12 @@ export function recordAttendance(
   }
 
   // 1. Lookup student
-  let student = getStudentByNim(cleanNim);
+  let student = await getStudentByNim(cleanNim);
 
-  // If student not found but admin provided name for quick register
+  // Bila belum terdaftar tetapi admin mengirimkan nama, daftarkan cepat.
   if (!student && allowAutoRegisterName && allowAutoRegisterName.trim()) {
     try {
-      student = createStudent(cleanNim, allowAutoRegisterName.trim());
+      student = await createStudent(cleanNim, allowAutoRegisterName.trim());
     } catch {
       // ignore
     }
@@ -317,12 +475,9 @@ export function recordAttendance(
     };
   }
 
-  // 2. Check if already attended
-  const checkAttStmt = db.prepare(`
-    SELECT * FROM attendance
-    WHERE session_id = ? AND nim = ?
-  `);
-  const existingAtt = checkAttStmt.get(sessionId, cleanNim) as Attendance | undefined;
+  // 2. Cek presensi ganda lewat ID dokumen deterministik (session_id + nim).
+  const attendanceId = attendanceDocId(sessionId, cleanNim);
+  const existingAtt = await getDocData<Attendance>(COLLECTIONS.attendance, attendanceId);
 
   if (existingAtt) {
     return {
@@ -336,17 +491,19 @@ export function recordAttendance(
     };
   }
 
-  // 3. Insert attendance
-  const id = crypto.randomUUID();
-  const insertStmt = db.prepare(`
-    INSERT INTO attendance (id, session_id, nim, name, scanned_at)
-    VALUES (?, ?, ?, ?, datetime('now', 'localtime'))
-  `);
-  insertStmt.run(id, sessionId, student.nim, student.name);
+  // 3. Simpan presensi baru
+  const created: Attendance = {
+    id: attendanceId,
+    session_id: sessionId,
+    nim: student.nim,
+    name: student.name,
+    scanned_at: nowLocalSqlString(),
+  };
 
-  // Fetch created
-  const getCreatedStmt = db.prepare("SELECT * FROM attendance WHERE id = ?");
-  const created = getCreatedStmt.get(id) as unknown as Attendance;
+  await setDoc(
+    doc(getDb(), COLLECTIONS.attendance, attendanceId),
+    created as unknown as Record<string, unknown>
+  );
 
   return {
     status: "success",
@@ -359,10 +516,9 @@ export function recordAttendance(
   };
 }
 
-export function deleteAttendance(sessionId: string, nim: string): boolean {
-  const db = getDb();
-  const stmt = db.prepare("DELETE FROM attendance WHERE session_id = ? AND nim = ?");
-  stmt.run(sessionId, nim);
+export async function deleteAttendance(sessionId: string, nim: string): Promise<boolean> {
+  await ensureSeeded();
+  await removeDoc(COLLECTIONS.attendance, attendanceDocId(sessionId, nim));
   return true;
 }
 

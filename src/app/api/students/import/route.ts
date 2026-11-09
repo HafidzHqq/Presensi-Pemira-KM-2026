@@ -13,7 +13,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = importStudents(students);
+    const result = await importStudents(students);
     return NextResponse.json({
       success: true,
       message: `Import selesai: ${result.inserted} baru ditambahkan, ${result.updated} diperbarui.`,

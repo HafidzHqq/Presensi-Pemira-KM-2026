@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Aplikasi ini mengakses Firestore dari server (Next.js API route) memakai
+// Firebase Web SDK tanpa Firebase Auth. Karena itu akses dibuka untuk koleksi
+// aplikasi, dan seluruh koleksi lain ditutup.
+//
+// PERINGATAN: rules ini terbuka untuk siapa pun yang memiliki apiKey project.
+// apiKey Web Firebase memang bersifat publik, jadi proteksi sebenarnya ada pada
+// JWT + HTTP-only cookie di sisi Next.js (middleware.ts + lib/auth.ts).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /admins/{docId} {
+      allow read, write: if true;
+    }
+    match /students/{docId} {
+      allow read, write: if true;
+    }
+    match /sessions/{docId} {
+      allow read, write: if true;
+    }
+    match /attendance/{docId} {
+      allow read, write: if true;
+    }
+    match /_healthcheck/{docId} {
+      allow read, write: if true;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -7,7 +7,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const session = getSessionById(id);
+    const session = await getSessionById(id);
     if (!session) {
       return NextResponse.json({ error: "Sesi tidak ditemukan." }, { status: 404 });
     }
@@ -27,7 +27,7 @@ export async function PUT(
     const body = await request.json();
     const { title, date, note, status } = body;
 
-    const updated = updateSession(id, { title, date, note, status });
+    const updated = await updateSession(id, { title, date, note, status });
     return NextResponse.json({ success: true, data: updated });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal memperbarui sesi";
@@ -41,12 +41,12 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const existing = getSessionById(id);
+    const existing = await getSessionById(id);
     if (!existing) {
       return NextResponse.json({ error: "Sesi tidak ditemukan." }, { status: 404 });
     }
 
-    deleteSession(id);
+    await deleteSession(id);
     return NextResponse.json({ success: true, message: "Sesi berhasil dihapus." });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal menghapus sesi";

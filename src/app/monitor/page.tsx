@@ -3,14 +3,11 @@
 import { useEffect, useState, useRef } from "react";
 import { Maximize2, Minimize2, Clock } from "lucide-react";
 import { useAttendanceStats } from "@/hooks/useAttendanceStats";
-import { BatchBreakdown, RecentFeed } from "@/components/monitor";
 
 export default function MonitorPage() {
   const {
     stats,
     session,
-    angkatan,
-    recentAttendees,
     isReconnecting,
     hasNewAttendee,
   } = useAttendanceStats({ intervalMs: 2500 });
@@ -148,65 +145,29 @@ export default function MonitorPage() {
         </div>
       </header>
 
-      {/* MAIN MONITOR: Grid 12 kolom */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 p-6 sm:p-8 lg:p-12 items-center overflow-hidden">
-        {/* KIRI (lg:col-span-8): Angka Kehadiran Raksasa & Progress Bar */}
-        <div className="lg:col-span-8 flex flex-col justify-between h-full space-y-6 lg:space-y-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 text-slate-500 text-xl font-bold uppercase tracking-wider">
-              <span className="w-2.5 h-2.5 rounded-full bg-red-700" />
-              <span>Jumlah Kehadiran Saat Ini</span>
-            </div>
-
-            {/* Angka Kehadiran Raksasa: text-8xl sm:text-9xl lg:text-[12rem] font-black font-mono text-red-800 tabular-nums */}
-            <div className="flex flex-col">
-              <div
-                className={`text-8xl sm:text-9xl lg:text-[12rem] font-black font-mono text-red-800 tabular-nums leading-none tracking-tighter transition-transform duration-300 select-none ${
-                  hasNewAttendee ? "scale-[1.02]" : "scale-100"
-                }`}
-              >
-                {stats.totalHadir.toLocaleString("id-ID")}
-              </div>
-
-              {/* Label: Mahasiswa telah hadir di lokasi */}
-              <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-800 tracking-tight mt-2">
-                Mahasiswa telah hadir di lokasi
-              </div>
-            </div>
+      {/* MAIN MONITOR: Angka Kehadiran Terpusat */}
+      <main className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 lg:p-12 text-center overflow-hidden">
+        <div className="flex flex-col items-center justify-center space-y-6">
+          <div className="inline-flex items-center gap-2.5 text-slate-500 text-xl lg:text-2xl font-bold uppercase tracking-wider">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-700" />
+            <span>Jumlah Kehadiran Saat Ini</span>
           </div>
 
-          {/* Progress Bar (h-8, rounded-full, track bg-slate-200, isi bg-amber-400, transition-all duration-500) */}
-          <div className="space-y-3 pt-4 border-t border-slate-100">
-            <div className="flex items-baseline justify-between text-xl lg:text-2xl font-bold text-slate-800">
-              <span className="font-extrabold text-slate-800">
-                Persentase Kehadiran
-              </span>
-              <span className="text-3xl lg:text-4xl font-black font-mono text-slate-900 tabular-nums">
-                {stats.persentase.toFixed(1)}%
-              </span>
+          {/* Angka Kehadiran Raksasa */}
+          <div className="flex flex-col items-center">
+            <div
+              className={`text-8xl sm:text-9xl md:text-[12rem] lg:text-[15rem] xl:text-[18rem] font-black font-mono text-red-800 tabular-nums leading-none tracking-tighter transition-transform duration-300 select-none ${
+                hasNewAttendee ? "scale-[1.03]" : "scale-100"
+              }`}
+            >
+              {stats.totalHadir.toLocaleString("id-ID")}
             </div>
 
-            <div className="w-full h-8 bg-slate-200 rounded-full overflow-hidden p-1 shadow-inner">
-              <div
-                className="h-full bg-amber-400 rounded-full transition-all duration-500 ease-out shadow-xs"
-                style={{
-                  width: `${Math.min(100, Math.max(0, stats.persentase))}%`,
-                }}
-              />
-            </div>
-
-            {/* Sub-label terbaca jelas dari 10m */}
-            <div className="flex items-center justify-between text-xl font-mono text-slate-600 font-bold pt-1">
-              <span>{stats.totalHadir.toLocaleString("id-ID")} terdata</span>
-              <span>Target: {stats.totalDpt.toLocaleString("id-ID")} DPT</span>
+            {/* Label: Mahasiswa telah hadir di lokasi */}
+            <div className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-black text-slate-800 tracking-tight mt-4">
+              Mahasiswa telah hadir di lokasi
             </div>
           </div>
-        </div>
-
-        {/* KANAN (lg:col-span-4): BatchBreakdown & RecentFeed */}
-        <div className="lg:col-span-4 flex flex-col justify-between h-full space-y-6">
-          <BatchBreakdown data={angkatan} />
-          <RecentFeed attendees={recentAttendees} />
         </div>
       </main>
     </div>
