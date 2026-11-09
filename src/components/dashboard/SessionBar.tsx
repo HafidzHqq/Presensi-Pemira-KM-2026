@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Plus, ScanLine, Lock, Unlock, Trash2 } from "lucide-react";
+import { Plus, ScanLine, Lock, Unlock, Trash2, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -40,6 +40,21 @@ export function SessionBar({
   onDeleteSession,
   sessionActionPending = false,
 }: SessionBarProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   const hasActiveSession = Boolean(
     currentSession && currentSession.status === "active"
   );
@@ -56,21 +71,58 @@ export function SessionBar({
         </h1>
         <div className="flex flex-wrap items-center gap-2.5 mt-1">
           {sessions.length > 0 ? (
-            <select
-              value={currentSession?.id || ""}
-              onChange={(e) => {
-                const sel = sessions.find((s) => s.id === e.target.value);
-                if (sel) onSelectSession(sel);
-              }}
-              className="h-12 px-3.5 bg-white hover:bg-stone-50 rounded-xl text-xl font-semibold tracking-tight text-stone-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 cursor-pointer max-w-full sm:max-w-xs truncate transition-colors"
-              aria-label="Pilih sesi presensi"
-            >
-              {sessions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title} ({s.status === "active" ? "Aktif" : "Ditutup"})
-                </option>
-              ))}
-            </select>
+            <div ref={dropdownRef} className="relative min-w-[240px] max-w-full sm:max-w-xs">
+              <button
+                type="button"
+                onClick={() => setIsOpen((prev) => !prev)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-left text-base font-medium flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition-all shadow-sm text-slate-900"
+                aria-haspopup="listbox"
+                aria-expanded={isOpen}
+              >
+                <span className="truncate">
+                  {currentSession
+                    ? `${currentSession.title} (${currentSession.status === "active" ? "Aktif" : "Ditutup"})`
+                    : "Pilih sesi..."}
+                </span>
+                <ChevronDown
+                  size={18}
+                  className={`text-slate-500 shrink-0 ml-2 transition-transform duration-200 ${
+                    isOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {isOpen && (
+                <div
+                  role="listbox"
+                  className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto"
+                >
+                  {sessions.map((s) => {
+                    const isSelected = currentSession?.id === s.id;
+                    return (
+                      <div
+                        key={s.id}
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          onSelectSession(s);
+                          setIsOpen(false);
+                        }}
+                        className={`px-4 py-2.5 text-base cursor-pointer transition-colors ${
+                          isSelected
+                            ? "bg-stone-100 font-semibold text-slate-900"
+                            : "font-medium text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className="truncate block">
+                          {s.title} ({s.status === "active" ? "Aktif" : "Ditutup"})
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           ) : (
             <span className="text-sm font-medium text-stone-400">
               Belum ada sesi

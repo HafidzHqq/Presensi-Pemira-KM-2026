@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -82,10 +83,13 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl overflow-hidden bg-white shadow-sm group-hover:shadow-md transition-shadow shrink-0 flex items-center justify-center">
-              <img
+              <Image
                 src="/ProfilPemira.jpeg"
                 alt="Logo Pemira KM ITERA"
+                width={40}
+                height={40}
                 className="w-full h-full object-cover"
+                priority
               />
             </div>
             <div>
