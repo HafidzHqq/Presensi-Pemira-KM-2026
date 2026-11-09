@@ -32,11 +32,15 @@ pnpm-debug.log*
 
 # local env files
 .env
+.env.*
+!.env.example
 .env*.local
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+service-account*.json
+*firebase-adminsdk*.json
 
 # vercel
 .vercel
