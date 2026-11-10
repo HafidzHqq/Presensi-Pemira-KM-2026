@@ -77,12 +77,12 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="bg-white/70 backdrop-blur-lg border-b border-white/60 shadow-sm h-16 px-6 sticky top-0 z-50 print:hidden relative">
+    <header className="bg-white/45 backdrop-blur-xl border-b border-white/50 shadow-sm h-16 px-6 sticky top-0 z-50 print:hidden relative">
       <div className="max-w-7xl mx-auto h-full flex items-center justify-between">
         {/* Brand / Logo */}
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl overflow-hidden bg-white shadow-sm group-hover:shadow-md transition-shadow shrink-0 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl overflow-hidden bg-white/80 backdrop-blur-sm border border-white/70 shadow-sm group-hover:shadow-md transition-shadow shrink-0 flex items-center justify-center">
               <Image
                 src="/ProfilPemira.jpeg"
                 alt="Logo Pemira KM ITERA"
@@ -131,7 +131,7 @@ export default function Navbar() {
             href="/monitor"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden lg:flex items-center gap-2 bg-white text-stone-700 hover:text-stone-900 shadow-sm hover:shadow-md px-3.5 py-2 transition-all rounded-xl text-sm font-medium"
+            className="hidden lg:flex items-center gap-2 bg-white/60 backdrop-blur-sm border border-white/70 text-stone-700 hover:text-stone-900 hover:bg-white/85 shadow-sm hover:shadow-md px-3.5 py-2 transition-all rounded-xl text-sm font-medium"
           >
             <Monitor size={18} strokeWidth={2} className="text-amber-500" />
             <span>Tayangkan ke Monitor</span>

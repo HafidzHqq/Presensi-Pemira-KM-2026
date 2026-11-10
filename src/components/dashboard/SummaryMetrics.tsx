@@ -48,7 +48,7 @@ export function SummaryMetrics({
 
         {/* Progress Bar Kehadiran */}
         <div
-          className="h-2 w-full bg-white/70 rounded-full mt-2 overflow-hidden border border-white/60"
+          className="h-2 w-full bg-white/40 rounded-full mt-2 overflow-hidden border border-white/50"
           role="progressbar"
           aria-valuenow={safePercentage}
           aria-valuemin={0}

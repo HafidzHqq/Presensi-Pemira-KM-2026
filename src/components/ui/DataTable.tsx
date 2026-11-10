@@ -36,7 +36,7 @@ export function TableHeader({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <thead className={`bg-white/60 backdrop-blur-sm border-b border-white/60 ${className}`} {...props}>
+    <thead className={`bg-white/40 backdrop-blur-sm border-b border-white/50 ${className}`} {...props}>
       {children}
     </thead>
   );

@@ -7,7 +7,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`bg-white border border-slate-200 rounded-2xl shadow-sm ${className}`}
+      className={`surface-glass rounded-2xl ${className}`}
       {...props}
     >
       {children}
@@ -22,7 +22,7 @@ export function CardHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`px-5 py-4 border-b border-slate-100 flex flex-col gap-1 ${className}`}
+      className={`px-5 py-4 border-b border-white/55 flex flex-col gap-1 ${className}`}
       {...props}
     >
       {children}
@@ -76,7 +76,7 @@ export function CardFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`px-5 py-3 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl flex items-center justify-between ${className}`}
+      className={`px-5 py-3 border-t border-white/55 bg-white/40 rounded-b-2xl flex items-center justify-between ${className}`}
       {...props}
     >
       {children}

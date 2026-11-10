@@ -56,10 +56,10 @@ export function Modal({
     >
       <div
         ref={contentRef}
-        className={`w-full ${sizeClasses[size]} bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden flex flex-col`}
+        className={`w-full ${sizeClasses[size]} bg-[rgba(255,252,247,0.95)] backdrop-blur-xl border border-white/75 rounded-2xl shadow-[0_24px_60px_-20px_rgba(60,10,10,0.55)] overflow-hidden flex flex-col`}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-white/60 flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-stone-900 text-lg">{title}</h3>
             {description && (
@@ -68,7 +68,7 @@ export function Modal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-white/70 transition-colors cursor-pointer"
             title="Tutup modal"
           >
             <X className="w-5 h-5" />

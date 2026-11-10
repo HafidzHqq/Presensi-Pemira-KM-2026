@@ -33,15 +33,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary:
         "bg-red-700 hover:bg-red-800 text-white shadow-sm shadow-red-700/20 active:scale-[0.99]",
       secondary:
-        "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-xs",
+        "bg-white/65 backdrop-blur-sm border border-white/70 text-stone-800 hover:bg-white/85 hover:text-stone-900 shadow-sm",
       outline:
-        "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-xs",
+        "bg-white/65 backdrop-blur-sm border border-white/70 text-stone-800 hover:bg-white/85 hover:text-stone-900 shadow-sm",
       accent:
         "bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold shadow-xs active:scale-[0.99]",
       danger:
         "bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20 active:scale-[0.99]",
       ghost:
-        "bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/80",
+        "bg-transparent text-stone-600 hover:text-stone-900 hover:bg-white/50",
     };
 
     const sizeStyles: Record<NonNullable<ButtonProps["size"]>, string> = {

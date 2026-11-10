@@ -110,8 +110,8 @@ export function SessionBar({
                         }}
                         className={`px-4 py-2.5 text-base cursor-pointer transition-colors ${
                           isSelected
-                            ? "bg-stone-100 font-semibold text-slate-900"
-                            : "font-medium text-slate-700 hover:bg-slate-50"
+                            ? "bg-white/70 font-semibold text-stone-900"
+                            : "font-medium text-stone-700 hover:bg-white/50"
                         }`}
                       >
                         <span className="truncate block">
@@ -131,10 +131,10 @@ export function SessionBar({
 
           {currentSession && (
             <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
                 currentSession.status === "active"
-                  ? "bg-amber-100 text-amber-900"
-                  : "bg-stone-100 text-stone-600"
+                  ? "bg-amber-400/25 border-amber-500/40 text-amber-900"
+                  : "bg-white/55 border-white/70 text-stone-600"
               }`}
             >
               {currentSession.status === "active" ? "Aktif" : "Ditutup"}
@@ -159,7 +159,7 @@ export function SessionBar({
               size="sm"
               disabled={sessionActionPending}
               onClick={() => onCloseSession(currentSession)}
-              className="gap-1.5 shrink-0 text-stone-700 hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="gap-1.5 shrink-0 text-stone-700 hover:bg-white/60 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Lock className="w-3.5 h-3.5 text-stone-600" />
               <span>Tutup Sesi</span>
@@ -173,7 +173,7 @@ export function SessionBar({
               size="sm"
               disabled={sessionActionPending}
               onClick={() => onReopenSession(currentSession)}
-              className="gap-1.5 shrink-0 text-stone-700 hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="gap-1.5 shrink-0 text-stone-700 hover:bg-white/60 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Unlock className="w-3.5 h-3.5 text-stone-600" />
               <span>Buka Kembali</span>
@@ -187,7 +187,7 @@ export function SessionBar({
               size="sm"
               disabled={sessionActionPending}
               onClick={() => onDeleteSession(currentSession)}
-              className="gap-1.5 shrink-0 text-red-700 border-red-200 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="gap-1.5 shrink-0 text-red-700 border-red-300/60 hover:bg-red-50/70 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Hapus</span>
@@ -196,7 +196,7 @@ export function SessionBar({
         </div>
 
         {!hasActiveSession && (
-          <p className="text-xs font-medium text-amber-700 mt-1">
+          <p className="text-xs font-medium text-amber-800 mt-1">
             Belum ada sesi aktif. Buat sesi baru untuk mulai mencatat presensi.
           </p>
         )}

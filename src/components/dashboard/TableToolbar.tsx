@@ -72,8 +72,8 @@ export function TableToolbar({
           <span
             className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
               activeTab === "attendance"
-                ? "bg-red-50 text-red-900"
-                : "bg-stone-100 text-stone-600"
+                ? "bg-red-900/10 text-red-900"
+                : "bg-white/55 border border-white/60 text-stone-600"
             }`}
           >
             {attendanceCount}
@@ -97,8 +97,8 @@ export function TableToolbar({
           <span
             className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
               activeTab === "dpt"
-                ? "bg-red-50 text-red-900"
-                : "bg-stone-100 text-stone-600"
+                ? "bg-red-900/10 text-red-900"
+                : "bg-white/55 border border-white/60 text-stone-600"
             }`}
           >
             {dptCount}
@@ -120,7 +120,7 @@ export function TableToolbar({
                 ? "Cari nama atau NIM..."
                 : "Cari nama, NIM, prodi..."
             }
-            className="w-full h-10 pl-9 pr-8 py-2 bg-white/60 hover:bg-white/80 focus:bg-white/90 border border-white/70 rounded-xl text-base md:text-sm font-normal text-stone-800 placeholder:text-stone-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-colors"
+            className="w-full h-10 pl-9 pr-8 py-2 bg-white/45 hover:bg-white/65 focus:bg-white/80 border border-white/60 rounded-xl text-base md:text-sm font-normal text-stone-800 placeholder:text-stone-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/25 transition-colors"
           />
           {searchQuery && (
             <button
@@ -142,7 +142,7 @@ export function TableToolbar({
               <button
                 type="button"
                 onClick={onOpenAddModal}
-                className="h-10 px-3.5 rounded-xl bg-white hover:bg-stone-50 text-stone-700 font-medium text-sm shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="h-10 px-3.5 rounded-xl bg-white/65 backdrop-blur-sm border border-white/70 hover:bg-white/85 text-stone-800 font-medium text-sm shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4 stroke-[2]" />
                 <span>Tambah DPT</span>
@@ -152,7 +152,7 @@ export function TableToolbar({
               <button
                 type="button"
                 onClick={onOpenImportModal}
-                className="h-10 px-3.5 rounded-xl bg-white hover:bg-stone-50 text-stone-700 font-medium text-sm shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="h-10 px-3.5 rounded-xl bg-white/65 backdrop-blur-sm border border-white/70 hover:bg-white/85 text-stone-800 font-medium text-sm shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Upload className="w-4 h-4 stroke-[2]" />
                 <span>Import DPT</span>
@@ -168,7 +168,7 @@ export function TableToolbar({
               <a
                 href={`/api/sessions/${currentSessionId}/attendance?format=csv`}
                 download
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white text-stone-700 hover:bg-stone-50 shadow-sm hover:shadow transition-all cursor-pointer"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white/65 backdrop-blur-sm border border-white/70 text-stone-800 hover:bg-white/85 shadow-sm hover:shadow transition-all cursor-pointer"
                 title="Ekspor CSV"
                 aria-label="Ekspor CSV"
               >
@@ -179,7 +179,7 @@ export function TableToolbar({
                 type="button"
                 disabled
                 aria-disabled="true"
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-stone-100 text-stone-400 opacity-60 cursor-not-allowed"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white/40 border border-white/50 text-stone-400 opacity-70 cursor-not-allowed"
                 title="Pilih sesi untuk ekspor CSV"
                 aria-label="Ekspor CSV"
               >
@@ -190,7 +190,7 @@ export function TableToolbar({
             {currentSessionId ? (
               <Link
                 href={`/session/${currentSessionId}/report`}
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white text-stone-700 hover:bg-stone-50 shadow-sm hover:shadow transition-all cursor-pointer"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white/65 backdrop-blur-sm border border-white/70 text-stone-800 hover:bg-white/85 shadow-sm hover:shadow transition-all cursor-pointer"
                 title="Laporan Sesi"
                 aria-label="Laporan Sesi"
               >
@@ -201,7 +201,7 @@ export function TableToolbar({
                 type="button"
                 disabled
                 aria-disabled="true"
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-stone-100 text-stone-400 opacity-60 cursor-not-allowed"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white/40 border border-white/50 text-stone-400 opacity-70 cursor-not-allowed"
                 title="Pilih sesi untuk melihat laporan"
                 aria-label="Laporan Sesi"
               >
@@ -216,7 +216,7 @@ export function TableToolbar({
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white text-stone-700 hover:bg-stone-50 shadow-sm hover:shadow transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white/65 backdrop-blur-sm border border-white/70 text-stone-800 hover:bg-white/85 shadow-sm hover:shadow transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
           title="Muat Ulang Data"
           aria-label="Muat Ulang Data"
         >
@@ -228,7 +228,7 @@ export function TableToolbar({
         <button
           type="button"
           onClick={onToggleAudio}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white text-stone-700 hover:bg-stone-50 shadow-sm hover:shadow transition-all cursor-pointer shrink-0"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white/65 backdrop-blur-sm border border-white/70 text-stone-800 hover:bg-white/85 shadow-sm hover:shadow transition-all cursor-pointer shrink-0"
           title={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"}
           aria-label={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"}
         >
