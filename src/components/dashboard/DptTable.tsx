@@ -40,7 +40,7 @@ export function DptTable({
     <div className="w-full">
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader className="sticky top-0 z-10 bg-white/45 backdrop-blur-md border-b border-white/50">
+          <TableHeader className="sticky top-0 z-10 bg-stone-100 border-b-2 border-slate-900">
             <tr>
               <TableHead className="w-12 text-center text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 No
@@ -85,7 +85,7 @@ export function DptTable({
                 return (
                   <TableRow
                     key={st.id || st.nim}
-                    className="hover:bg-white/45 transition-colors text-sm font-medium text-stone-800"
+                    className="hover:bg-amber-50/50 transition-colors text-sm font-medium text-slate-900"
                   >
                     <TableCell className="text-center font-mono text-xs tabular-nums text-stone-400">
                       {index + 1}

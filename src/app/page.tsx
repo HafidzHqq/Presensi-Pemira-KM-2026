@@ -246,7 +246,7 @@ export default function DashboardPage() {
         />
 
         {/* Lapisan Bawah: Kontainer Tabel Utama Terpadu */}
-        <div className="surface-glass rounded-2xl overflow-hidden mb-8 flex flex-col">
+        <div className="bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg overflow-hidden mb-8 flex flex-col">
           <TableToolbar
             activeTab={activeTab}
             onTabChange={(tab) => {

@@ -41,16 +41,8 @@ export default function RootLayout({
       lang="id"
       className={`${sourceSans.variable} ${sourceSerif.variable} ${plexMono.variable}`}
     >
-      <body className="font-sans antialiased text-slate-900 text-base leading-6 min-h-screen">
-        {/* Latar belakang global: gambar + lapisan peneduh (di belakang semua konten) */}
-        <div
-          aria-hidden="true"
-          className="app-bg-image pointer-events-none fixed inset-0 -z-10 print:hidden"
-        />
-        <div
-          aria-hidden="true"
-          className="app-bg-scrim pointer-events-none fixed inset-0 -z-10 print:hidden"
-        />
+      <body className="bg-stone-50 font-sans antialiased text-slate-900 text-base leading-6 min-h-screen">
+        <div className="fixed inset-0 z-[-1] bg-[url('/bg-pemira.jpeg')] bg-cover bg-center opacity-20 pointer-events-none"></div>
         <Navbar />
         {children}
       </body>

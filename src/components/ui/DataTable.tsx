@@ -7,7 +7,7 @@ export function TableWrapper({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`surface-glass rounded-xl overflow-hidden ${className}`}
+      className={`bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg overflow-hidden ${className}`}
       {...props}
     >
       <div className="overflow-x-auto">{children}</div>
@@ -36,7 +36,7 @@ export function TableHeader({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <thead className={`bg-white/40 backdrop-blur-sm border-b border-white/50 ${className}`} {...props}>
+    <thead className={`bg-stone-50 border-b-2 border-slate-900 ${className}`} {...props}>
       {children}
     </thead>
   );
@@ -48,7 +48,7 @@ export function TableBody({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody className={`divide-y divide-white/50 text-sm font-medium text-stone-800 ${className}`} {...props}>
+    <tbody className={`divide-y-2 divide-slate-100 text-sm font-medium text-slate-800 ${className}`} {...props}>
       {children}
     </tbody>
   );
@@ -61,7 +61,7 @@ export function TableRow({
 }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={`border-b border-white/40 hover:bg-white/45 transition-colors ${className}`}
+      className={`border-b-2 border-slate-100 hover:bg-stone-50 transition-colors ${className}`}
       {...props}
     >
       {children}
@@ -76,7 +76,7 @@ export function TableHead({
 }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={`py-3 px-4 text-xs font-semibold uppercase tracking-wider text-stone-500 ${className}`}
+      className={`py-3 px-4 text-xs font-bold uppercase tracking-wider text-slate-700 ${className}`}
       {...props}
     >
       {children}
@@ -109,10 +109,10 @@ export function TableEmpty({
 }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="py-12 text-center text-stone-400">
-        {icon && <div className="w-8 h-8 mx-auto mb-2 opacity-50 flex items-center justify-center">{icon}</div>}
-        <p className="text-base font-medium text-stone-900">{title}</p>
-        {description && <p className="text-sm text-stone-500 mt-1 mx-auto measure">{description}</p>}
+      <td colSpan={colSpan} className="py-12 text-center text-stone-500">
+        {icon && <div className="w-8 h-8 mx-auto mb-2 text-stone-400 flex items-center justify-center">{icon}</div>}
+        <p className="text-base font-bold text-slate-900">{title}</p>
+        {description && <p className="text-sm text-stone-600 mt-1 mx-auto measure">{description}</p>}
       </td>
     </tr>
   );
