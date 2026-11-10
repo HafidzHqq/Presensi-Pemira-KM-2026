@@ -42,9 +42,11 @@ export default function RootLayout({
       className={`${sourceSans.variable} ${sourceSerif.variable} ${plexMono.variable}`}
     >
       <body className="bg-stone-50 font-sans antialiased text-slate-900 text-base leading-6 min-h-screen">
-        <div className="fixed inset-0 z-[-1] bg-[url('/bg-pemira.jpeg')] bg-cover bg-center opacity-20 pointer-events-none"></div>
+        <div className="fixed inset-0 -z-10 bg-[url('/bg-pemira.jpeg')] bg-cover bg-center opacity-20 pointer-events-none"></div>
         <Navbar />
-        {children}
+        <div className="pt-16">
+          {children}
+        </div>
       </body>
     </html>
   );

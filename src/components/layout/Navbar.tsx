@@ -77,7 +77,7 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b-2 border-slate-900 h-16 px-6 flex items-center justify-between print:hidden">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b-2 border-slate-900 w-full h-16 px-6 flex items-center justify-between print:hidden">
       {/* Brand / Logo */}
       <div className="flex items-center gap-3">
         <Link href="/" className="flex items-center gap-3 group">
@@ -103,7 +103,7 @@ export default function Navbar() {
       </div>
 
       {/* Navigasi Tengah */}
-      <nav className="hidden md:flex items-center gap-3 h-full">
+      <div className="hidden md:flex items-center gap-3 h-full">
         {navLinks.map((link) => (
           <Link
             key={link.href}
@@ -118,7 +118,7 @@ export default function Navbar() {
             <span>{link.label}</span>
           </Link>
         ))}
-      </nav>
+      </div>
 
       {/* Profil Kanan & Kontrol Aksi */}
       <div className="flex items-center gap-3">
@@ -213,6 +213,6 @@ export default function Navbar() {
           )}
         </div>
       )}
-    </header>
+    </nav>
   );
 }
