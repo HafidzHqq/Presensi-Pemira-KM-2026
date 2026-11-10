@@ -52,23 +52,23 @@ function LoginForm() {
       <div className="w-full max-w-md">
         {/* Header Branding */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl overflow-hidden bg-white border border-slate-200/90 shadow-md shadow-slate-900/5 mb-3.5 mx-auto">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl overflow-hidden bg-white/75 backdrop-blur-sm border border-white/70 shadow-lg shadow-stone-900/10 mb-3.5 mx-auto">
             <img
               src="/ProfilPemira.jpeg"
               alt="Logo Pemira KM ITERA"
               className="w-full h-full object-cover"
             />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-stone-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-stone-900 tracking-tight drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
             Presensi Pemira KM ITERA
           </h1>
-          <p className="text-sm text-stone-500 mt-1">
+          <p className="text-sm text-stone-700 mt-1 font-medium drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
             Panel Administrasi Presensi &amp; Rekapitulasi Suara
           </p>
         </div>
 
         {/* Card */}
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-8 shadow-xl shadow-slate-900/5">
+        <div className="bg-[rgba(255,250,244,0.72)] backdrop-blur-xl border border-white/70 rounded-3xl p-8 shadow-[0_24px_60px_-24px_rgba(60,10,10,0.5)]">
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-stone-900">Masuk sebagai Admin</h2>
             <p className="text-sm text-stone-500 mt-0.5">
@@ -108,7 +108,7 @@ function LoginForm() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@presensi.ac.id"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white/60 border border-white/70 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-600 focus:bg-white/90 transition-all"
                 />
               </div>
             </div>
@@ -131,7 +131,7 @@ function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-11 py-2.5 bg-white/60 border border-white/70 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-600 focus:bg-white/90 transition-all"
                 />
                 <button
                   type="button"
@@ -159,11 +159,11 @@ function LoginForm() {
           </form>
 
           {/* Quick Demo Fill */}
-          <div className="mt-6 pt-5 border-t border-slate-100">
+          <div className="mt-6 pt-5 border-t border-white/60">
             <button
               type="button"
               onClick={handleUseDemo}
-              className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 transition-all flex items-center justify-center gap-2"
+              className="w-full py-2 px-3 bg-white/55 hover:bg-white/80 border border-white/70 rounded-xl text-xs font-medium text-stone-700 transition-all flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>Gunakan Akun Demo (admin@presensi.ac.id / admin123)</span>
@@ -171,7 +171,7 @@ function LoginForm() {
           </div>
         </div>
 
-        <p className="text-center text-xs text-slate-500 mt-6">
+        <p className="text-center text-xs text-stone-700 font-medium mt-6 drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
           Pemira KM ITERA 2026 &bull; Panel Panitia
         </p>
       </div>
