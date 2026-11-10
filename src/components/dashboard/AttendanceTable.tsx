@@ -56,7 +56,7 @@ export function AttendanceTable({
     <div className="w-full">
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader className="sticky top-0 z-10 bg-stone-50 border-b border-stone-200">
+          <TableHeader className="sticky top-0 z-10 bg-white/70 backdrop-blur-md border-b border-white/60">
             <tr>
               <TableHead className="w-12 text-center text-[11px] font-bold tracking-widest uppercase text-stone-500">
                 No
@@ -93,7 +93,7 @@ export function AttendanceTable({
               attendances.map((att, index) => (
                 <TableRow
                   key={att.id || att.nim}
-                  className="hover:bg-stone-50/70 transition-colors text-sm font-medium text-stone-800"
+                  className="hover:bg-white/45 transition-colors text-sm font-medium text-stone-800"
                 >
                   <TableCell className="text-center font-mono text-xs tabular-nums text-stone-400">
                     {index + 1}
@@ -108,7 +108,7 @@ export function AttendanceTable({
                     {getProdiFromNim(att.nim)}
                   </TableCell>
                   <TableCell className="text-stone-600">
-                    <span className="px-2.5 py-0.5 rounded-md bg-stone-100 font-semibold text-xs text-stone-700">
+                    <span className="px-2.5 py-0.5 rounded-md bg-white/60 border border-white/70 font-semibold text-xs text-stone-700">
                       {getAngkatanFromNim(att.nim)}
                     </span>
                   </TableCell>

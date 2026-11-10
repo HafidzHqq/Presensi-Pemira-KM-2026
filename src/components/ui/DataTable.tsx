@@ -7,7 +7,7 @@ export function TableWrapper({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`bg-white border border-stone-200 rounded-xl shadow-xs overflow-hidden ${className}`}
+      className={`surface-glass rounded-xl overflow-hidden ${className}`}
       {...props}
     >
       <div className="overflow-x-auto">{children}</div>
@@ -36,7 +36,7 @@ export function TableHeader({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <thead className={`bg-stone-50 border-b border-stone-200 ${className}`} {...props}>
+    <thead className={`bg-white/60 backdrop-blur-sm border-b border-white/60 ${className}`} {...props}>
       {children}
     </thead>
   );
@@ -48,7 +48,7 @@ export function TableBody({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody className={`divide-y divide-stone-200 text-sm font-medium text-stone-800 ${className}`} {...props}>
+    <tbody className={`divide-y divide-white/50 text-sm font-medium text-stone-800 ${className}`} {...props}>
       {children}
     </tbody>
   );
@@ -61,7 +61,7 @@ export function TableRow({
 }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={`border-b border-stone-200 hover:bg-stone-50/70 transition-colors ${className}`}
+      className={`border-b border-white/40 hover:bg-white/45 transition-colors ${className}`}
       {...props}
     >
       {children}

@@ -77,7 +77,7 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="bg-white shadow-sm h-16 px-6 sticky top-0 z-50 print:hidden relative">
+    <header className="bg-white/70 backdrop-blur-lg border-b border-white/60 shadow-sm h-16 px-6 sticky top-0 z-50 print:hidden relative">
       <div className="max-w-7xl mx-auto h-full flex items-center justify-between">
         {/* Brand / Logo */}
         <div className="flex items-center gap-3">

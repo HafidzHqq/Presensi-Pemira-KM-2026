@@ -144,7 +144,7 @@ export default function SessionReportPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <div className="w-8 h-8 border-3 border-red-700 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -157,7 +157,7 @@ export default function SessionReportPage({
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="bg-white p-6 rounded-2xl max-w-md w-full text-center border border-slate-200">
             <h2 className="text-lg font-bold text-slate-800">Sesi tidak ditemukan</h2>
@@ -214,7 +214,7 @@ export default function SessionReportPage({
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col print:bg-white">
+    <div className="min-h-screen flex flex-col print:bg-white">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 print:p-0 print:max-w-none">
         {/* Navigation & Actions Top Bar (Hidden on Print) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 print:hidden">
@@ -281,10 +281,10 @@ export default function SessionReportPage({
           <div className="border-b border-slate-200 print:border-slate-400 pb-5 mb-5 print:pb-3 print:mb-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-red-700 print:text-black">
+                <span className="text-xs font-bold uppercase tracking-wider text-red-700 print:text-black">
                   BERITA ACARA &amp; REKAPITULASI KEHADIRAN PEMIRA
                 </span>
-                <h2 className="text-2xl font-serif font-bold text-stone-900 print:text-black mt-1">
+                <h2 className="text-2xl font-bold text-slate-900 print:text-black mt-1">
                   {session.title}
                 </h2>
               </div>
@@ -331,9 +331,9 @@ export default function SessionReportPage({
             <button
               type="button"
               onClick={() => setActiveTab("present")}
-              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "present"
-                  ? "bg-white text-red-700 shadow-xs font-semibold"
+                  ? "bg-white text-red-700 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -342,9 +342,9 @@ export default function SessionReportPage({
             <button
               type="button"
               onClick={() => setActiveTab("absent")}
-              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "absent"
-                  ? "bg-white text-rose-700 shadow-xs font-semibold"
+                  ? "bg-white text-rose-700 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -353,9 +353,9 @@ export default function SessionReportPage({
             <button
               type="button"
               onClick={() => setActiveTab("all")}
-              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "all"
-                  ? "bg-white text-slate-900 shadow-xs font-semibold"
+                  ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -364,13 +364,13 @@ export default function SessionReportPage({
           </div>
 
           <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari NIM atau Nama..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base md:text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-red-600"
+              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-red-600"
             />
           </div>
         </div>
@@ -381,7 +381,7 @@ export default function SessionReportPage({
         </div>
 
         {/* Print Footer with Signature Block */}
-        <div className="hidden print:block mt-8 pt-4 border-t border-slate-400 text-xs print:text-[10pt] font-sans text-black">
+        <div className="hidden print:block mt-8 pt-4 border-t border-slate-400 text-xs text-black">
           <div className="flex justify-between items-end">
             <div>
               <p className="font-semibold">Pemira KM ITERA 2026</p>

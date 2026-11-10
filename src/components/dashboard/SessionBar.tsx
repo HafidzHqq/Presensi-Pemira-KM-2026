@@ -75,7 +75,7 @@ export function SessionBar({
               <button
                 type="button"
                 onClick={() => setIsOpen((prev) => !prev)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-left text-base font-medium flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition-all shadow-sm text-slate-900"
+                className="w-full bg-white/65 hover:bg-white/80 backdrop-blur-sm border border-white/70 rounded-xl px-4 py-2.5 text-left text-base font-medium flex justify-between items-center focus:outline-none focus:ring-2 focus:ring-red-900/15 transition-all shadow-sm text-slate-900"
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
               >
@@ -95,7 +95,7 @@ export function SessionBar({
               {isOpen && (
                 <div
                   role="listbox"
-                  className="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto"
+                  className="absolute z-50 mt-1 w-full bg-white/90 backdrop-blur-md border border-white/70 rounded-xl shadow-lg overflow-hidden py-1 max-h-60 overflow-y-auto"
                 >
                   {sessions.map((s) => {
                     const isSelected = currentSession?.id === s.id;

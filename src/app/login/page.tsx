@@ -48,7 +48,7 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Header Branding */}
         <div className="text-center mb-6">
@@ -183,7 +183,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="min-h-screen flex items-center justify-center">
           <div className="w-8 h-8 border-2 border-slate-200 border-t-red-700 rounded-full animate-spin" />
         </div>
       }

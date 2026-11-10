@@ -216,7 +216,7 @@ export default function DashboardPage() {
   const attendedNims = useMemo(() => new Set(attendances.map((a) => a.nim)), [attendances]);
 
   return (
-    <div className="min-h-screen bg-stone-100 py-8 px-4 sm:px-6 lg:px-8 font-sans">
+    <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8 font-sans">
       <main className="max-w-7xl mx-auto flex flex-col">
         {/* Area Judul Dasbor */}
         <h1 className="sr-only text-2xl font-bold tracking-tight text-stone-900">
@@ -246,7 +246,7 @@ export default function DashboardPage() {
         />
 
         {/* Lapisan Bawah: Kontainer Tabel Utama Terpadu */}
-        <div className="bg-white rounded-xl shadow-md overflow-hidden mb-8 flex flex-col">
+        <div className="surface-glass rounded-2xl overflow-hidden mb-8 flex flex-col">
           <TableToolbar
             activeTab={activeTab}
             onTabChange={(tab) => {

@@ -48,7 +48,7 @@ export function TableToolbar({
   onToggleAudio,
 }: TableToolbarProps) {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 pt-4 pb-3 border-b border-stone-100 bg-white">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 pt-4 pb-3 border-b border-white/50">
       {/* Kiri: Tab Header Underline Tabs */}
       <div
         role="tablist"
@@ -120,7 +120,7 @@ export function TableToolbar({
                 ? "Cari nama atau NIM..."
                 : "Cari nama, NIM, prodi..."
             }
-            className="w-full h-10 pl-9 pr-8 py-2 bg-stone-50 hover:bg-stone-100/60 focus:bg-white rounded-xl text-base md:text-sm font-normal text-stone-800 placeholder:text-stone-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-colors"
+            className="w-full h-10 pl-9 pr-8 py-2 bg-white/60 hover:bg-white/80 focus:bg-white/90 border border-white/70 rounded-xl text-base md:text-sm font-normal text-stone-800 placeholder:text-stone-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-colors"
           />
           {searchQuery && (
             <button

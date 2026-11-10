@@ -41,9 +41,16 @@ export default function RootLayout({
       lang="id"
       className={`${sourceSans.variable} ${sourceSerif.variable} ${plexMono.variable}`}
     >
-      <body
-        className="font-sans antialiased text-slate-900 text-base leading-6 bg-stone-100 min-h-screen"
-      >
+      <body className="font-sans antialiased text-slate-900 text-base leading-6 min-h-screen">
+        {/* Latar belakang global: gambar + lapisan peneduh (di belakang semua konten) */}
+        <div
+          aria-hidden="true"
+          className="app-bg-image pointer-events-none fixed inset-0 -z-10 print:hidden"
+        />
+        <div
+          aria-hidden="true"
+          className="app-bg-scrim pointer-events-none fixed inset-0 -z-10 print:hidden"
+        />
         <Navbar />
         {children}
       </body>

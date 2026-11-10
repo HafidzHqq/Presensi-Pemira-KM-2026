@@ -9,7 +9,8 @@
 
 body {
   color: var(--foreground);
-  background: var(--background);
+  /* Transparan agar layer gambar latar global (lihat layout.tsx) terlihat */
+  background: transparent;
   font-size: 1rem;
   line-height: 1.5;
   text-rendering: optimizeLegibility;
@@ -26,6 +27,57 @@ body {
   textarea:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(185, 28, 28, 0.4);
+  }
+}
+
+@layer components {
+  /* Layer gambar latar global (dipasang sekali di layout.tsx) */
+  .app-bg-image {
+    background-image: url("/bg-pemira.jpeg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* Lapisan peneduh agar teks tetap terbaca di atas gambar (semakin kecil alpha = gambar makin terlihat) */
+  .app-bg-scrim {
+    background: linear-gradient(
+      to bottom,
+      rgba(248, 250, 252, 0.58) 0%,
+      rgba(241, 245, 249, 0.66) 45%,
+      rgba(248, 250, 252, 0.6) 100%
+    );
+  }
+
+  /* Khusus halaman monitor (proyektor): latar gelap sinematik tanpa lapisan putih */
+  .monitor-bg {
+    background-image: linear-gradient(
+        to bottom,
+        rgba(24, 7, 3, 0.74) 0%,
+        rgba(32, 10, 4, 0.5) 38%,
+        rgba(24, 7, 3, 0.62) 72%,
+        rgba(14, 4, 2, 0.86) 100%
+      ),
+      url("/bg-monitor.jpeg");
+    background-size: cover, cover;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
+  }
+
+  /* Panel kaca hangat: gambar latar tetap terlihat, bukan blok putih solid */
+  .surface-glass {
+    background-color: rgba(255, 252, 247, 0.62);
+    backdrop-filter: blur(14px) saturate(1.15);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 12px 32px -16px rgba(69, 10, 10, 0.35);
+  }
+
+  .surface-glass-soft {
+    background-color: rgba(255, 252, 247, 0.42);
+    backdrop-filter: blur(10px) saturate(1.1);
+    -webkit-backdrop-filter: blur(10px) saturate(1.1);
+    border: 1px solid rgba(255, 255, 255, 0.45);
   }
 }
 
@@ -62,6 +114,20 @@ body {
   body {
     background: #ffffff !important;
     color: #000000 !important;
+  }
+  /* Jangan cetak gambar latar agar hemat tinta dan tetap tajam */
+  .app-bg-image,
+  .app-bg-scrim {
+    display: none !important;
+  }
+  /* Panel kaca dicetak sebagai bidang putih bersih */
+  .surface-glass,
+  .surface-glass-soft {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #d6d3d1 !important;
   }
   tr {
     page-break-inside: avoid;
