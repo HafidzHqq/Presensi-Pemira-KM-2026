@@ -239,11 +239,13 @@ export default function DashboardPage() {
         />
 
         {/* Ringkasan Metrik */}
-        <SummaryMetrics
-          totalHadir={totalHadir}
-          totalDpt={totalDpt}
-          loading={loading}
-        />
+        <div className="mb-8">
+          <SummaryMetrics
+            totalHadir={totalHadir}
+            totalDpt={totalDpt}
+            loading={loading}
+          />
+        </div>
 
         {/* Lapisan Bawah: Kontainer Tabel Utama Terpadu */}
         <div className="bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg overflow-hidden mb-8 flex flex-col">

@@ -110,8 +110,8 @@ export default function Navbar() {
             href={link.href}
             className={
               link.active
-                ? "bg-amber-400 text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-4 py-1.5 font-bold flex items-center gap-2 text-sm"
-                : "text-slate-700 hover:text-slate-900 hover:bg-stone-100 font-semibold px-4 py-1.5 border-2 border-transparent transition-colors flex items-center gap-2 text-sm"
+                ? "bg-amber-400 text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-4 py-1.5 font-bold flex items-center gap-2 text-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none"
+                : "text-slate-700 hover:text-slate-900 hover:bg-stone-100 font-semibold px-4 py-1.5 border-2 border-transparent flex items-center gap-2 text-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:border-slate-900 active:translate-y-1 active:translate-x-1 active:shadow-none"
             }
           >
             {link.icon}
@@ -121,13 +121,13 @@ export default function Navbar() {
       </div>
 
       {/* Profil Kanan & Kontrol Aksi */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-6">
         {/* Tombol Tayangkan ke Monitor */}
         <Link
           href="/monitor"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden lg:flex items-center gap-2 bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-3.5 py-1.5 transition-all text-sm font-semibold"
+          className="hidden lg:flex items-center gap-2 bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-3.5 py-1.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none text-sm font-semibold rounded-md"
         >
           <Monitor size={18} strokeWidth={2} className="text-amber-500" />
           <span>Tayangkan ke Monitor</span>
@@ -135,11 +135,11 @@ export default function Navbar() {
         </Link>
 
         {/* Profil Pengguna */}
-        <div className="hidden sm:block text-right pr-1">
-          <div className="text-xs font-semibold text-stone-900 leading-tight">
+        <div className="hidden sm:flex flex-col items-end justify-center">
+          <div className="text-sm font-bold text-slate-900 leading-tight">
             {admin?.name || "Panitia Pemira"}
           </div>
-          <div className="text-[10px] text-stone-500">
+          <div className="text-xs font-medium text-slate-500 leading-tight mt-0.5">
             {admin?.email || "admin@presensi.ac.id"}
           </div>
         </div>
@@ -150,17 +150,17 @@ export default function Navbar() {
           onClick={handleLogout}
           disabled={loggingOut}
           title="Keluar dari sistem"
-          className="p-2 text-slate-700 hover:text-red-600 hover:bg-stone-100 border-2 border-transparent hover:border-slate-900 transition-colors cursor-pointer disabled:opacity-50"
+          className="flex items-center justify-center w-10 h-10 bg-white border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md transition-all shrink-0 cursor-pointer disabled:opacity-50"
           aria-label="Keluar dari sistem"
         >
-          <LogOut size={18} strokeWidth={2} />
+          <LogOut size={18} strokeWidth={2} className="text-slate-700 hover:text-red-600" />
         </button>
 
         {/* Mobile menu hamburger button */}
         <button
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="md:hidden p-2 text-slate-900 hover:bg-stone-100 border-2 border-slate-900 transition-colors cursor-pointer"
+          className="md:hidden p-2 text-slate-900 hover:bg-stone-100 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] rounded-md transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none cursor-pointer"
           title="Buka menu navigasi"
           aria-label="Buka menu navigasi"
         >
@@ -181,8 +181,8 @@ export default function Navbar() {
               href={link.href}
               className={
                 link.active
-                  ? "bg-amber-400 text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-4 py-1.5 font-bold flex items-center justify-between text-sm"
-                  : "text-slate-700 hover:text-slate-900 hover:bg-stone-100 font-semibold px-4 py-1.5 border-2 border-transparent transition-colors flex items-center gap-2 text-sm"
+                  ? "bg-amber-400 text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-4 py-1.5 font-bold flex items-center justify-between text-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none"
+                  : "text-slate-700 hover:text-slate-900 hover:bg-stone-100 font-semibold px-4 py-1.5 border-2 border-transparent flex items-center gap-2 text-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:border-slate-900 active:translate-y-1 active:translate-x-1 active:shadow-none"
               }
             >
               <div className="flex items-center gap-2">
@@ -196,7 +196,7 @@ export default function Navbar() {
             href="/monitor"
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-3.5 py-2 flex items-center justify-between transition-all text-sm font-semibold mt-1"
+            className="bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-3.5 py-2 flex items-center justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none text-sm font-semibold mt-1 rounded-md"
           >
             <div className="flex items-center gap-2">
               <Monitor size={18} strokeWidth={2} className="text-amber-500" />

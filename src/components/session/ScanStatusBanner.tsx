@@ -64,36 +64,36 @@ export function ScanStatusBanner({
     <div
       role="alert"
       aria-live="assertive"
-      className={`w-full rounded-2xl p-5 border shadow-lg transition-all animate-in fade-in zoom-in-95 duration-150 ${
+      className={`w-full rounded-lg p-5 border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] transition-all animate-in fade-in zoom-in-95 duration-150 ${
         isSuccess
-          ? "bg-emerald-600 text-white border-emerald-700 shadow-emerald-700/20"
+          ? "bg-green-400 text-slate-900"
           : isDuplicate
-          ? "bg-amber-400 text-slate-950 border-amber-500 shadow-amber-400/20"
-          : "bg-red-700 text-white border-red-800 shadow-red-700/20"
+          ? "bg-amber-400 text-slate-900"
+          : "bg-red-600 text-white"
       }`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3.5">
           {/* Icon */}
           <div
-            className={`p-2.5 rounded-xl shrink-0 ${
+            className={`p-2.5 rounded-md border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] shrink-0 ${
               isSuccess
-                ? "bg-emerald-700/70 text-white"
+                ? "bg-white text-slate-900"
                 : isDuplicate
-                ? "bg-amber-500/60 text-slate-950"
-                : "bg-red-800/80 text-white"
+                ? "bg-white text-slate-900"
+                : "bg-white text-red-600"
             }`}
           >
-            {isSuccess && <CheckCircle2 className="w-7 h-7" />}
-            {isDuplicate && <AlertTriangle className="w-7 h-7" />}
-            {isNotFound && <XCircle className="w-7 h-7" />}
-            {isError && <AlertCircle className="w-7 h-7" />}
+            {isSuccess && <CheckCircle2 className="w-7 h-7 stroke-[2.5]" />}
+            {isDuplicate && <AlertTriangle className="w-7 h-7 stroke-[2.5]" />}
+            {isNotFound && <XCircle className="w-7 h-7 stroke-[2.5]" />}
+            {isError && <AlertCircle className="w-7 h-7 stroke-[2.5]" />}
           </div>
 
           {/* Details */}
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-base sm:text-lg font-semibold opacity-95">
+              <span className="text-base sm:text-lg font-bold">
                 {isSuccess && "Berhasil Hadir"}
                 {isDuplicate && "Sudah Absen"}
                 {isNotFound && "NIM Tidak Dikenal"}
@@ -101,9 +101,7 @@ export function ScanStatusBanner({
               </span>
               {result.angkatan && (
                 <span
-                  className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                    isDuplicate ? "bg-amber-500/30 text-slate-950" : "bg-white/20 text-white"
-                  }`}
+                  className="px-2 py-0.5 rounded-md text-xs font-bold border-2 border-slate-900 bg-white text-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)]"
                 >
                   Angkatan {result.angkatan}
                 </span>
@@ -118,20 +116,20 @@ export function ScanStatusBanner({
             )}
 
             {/* NIM */}
-            <div className="text-lg sm:text-xl font-mono font-semibold tabular-nums mt-0.5 opacity-95">
+            <div className="text-lg sm:text-xl font-mono font-bold tabular-nums mt-0.5">
               NIM: {result.nim}
             </div>
 
             {/* Duplicate Timestamp info */}
             {isDuplicate && result.firstScannedAt && (
-              <div className="text-xs font-medium mt-1 text-slate-900/90">
+              <div className="text-xs font-semibold mt-1 text-slate-900">
                 Waktu input pertama: <strong>{result.firstScannedAt}</strong>
               </div>
             )}
 
             {/* Error / Not Found Message */}
             {(isNotFound || isError) && result.message && (
-              <p className="text-xs mt-1 opacity-90 leading-relaxed">
+              <p className="text-xs mt-1 font-medium leading-relaxed">
                 {result.message}
               </p>
             )}
@@ -140,30 +138,30 @@ export function ScanStatusBanner({
 
         {/* Right side: Time and Dismiss */}
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-mono opacity-80 hidden sm:inline">
+          <span className="text-xs font-mono font-bold hidden sm:inline">
             {result.timestamp}
           </span>
           <button
             onClick={onDismiss}
             aria-label="Tutup notifikasi"
-            className="p-1.5 rounded-lg hover:bg-black/10 active:bg-black/20 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md bg-white text-slate-900 border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] hover:bg-stone-100 transition-all cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 stroke-[2.5]" />
           </button>
         </div>
       </div>
 
       {/* Quick Register Action for Unknown NIM */}
       {isNotFound && onQuickRegister && (
-        <div className="mt-3.5 pt-3 border-t border-red-800/60 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs opacity-90">
+        <div className="mt-3.5 pt-3 border-t-2 border-white/40 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium">
             NIM belum terdaftar di data DPT mahasiswa.
           </span>
           <button
             type="button"
             data-no-autofocus
             onClick={() => onQuickRegister(result.nim)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-red-700 hover:bg-red-50 active:bg-red-100 font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none font-bold text-xs rounded-md transition-all cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>+ Daftarkan Cepat</span>

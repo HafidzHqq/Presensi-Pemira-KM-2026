@@ -32,29 +32,29 @@ export function LiveLog({
   }, [highlightedId]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col overflow-hidden">
+    <div className="bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+      <div className="p-4 border-b-2 border-slate-900 flex items-center justify-between bg-stone-50">
         <div className="flex items-center gap-2">
-          <History className="w-4 h-4 text-red-700" />
-          <h3 className="font-semibold text-slate-900 text-sm">
+          <History className="w-4 h-4 text-slate-900 stroke-[2.5]" />
+          <h3 className="font-bold text-slate-900 text-sm">
             Live Log (10 Input Terakhir)
           </h3>
         </div>
-        <span className="text-xs font-mono tabular-nums text-slate-500">
+        <span className="text-xs font-mono font-bold tabular-nums text-slate-900 bg-stone-200 border-2 border-slate-900 rounded px-2 py-0.5">
           Total: {attendances.length}
         </span>
       </div>
 
       {/* List */}
-      <div className="divide-y divide-slate-100 min-h-[300px] max-h-[460px] overflow-y-auto p-2">
+      <div className="min-h-[300px] max-h-[460px] overflow-y-auto px-4 divide-y-0">
         {recentAttendances.length === 0 ? (
           <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-slate-400">
-            <History className="w-8 h-8 text-slate-300 mb-2" />
-            <p className="text-xs font-semibold text-slate-600">
+            <History className="w-8 h-8 text-slate-400 mb-2 stroke-[2]" />
+            <p className="text-xs font-bold text-slate-700">
               Belum ada data presensi
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-500 mt-0.5 font-medium">
               Ketik NIM di sebelah kiri untuk mencatat presensi
             </p>
           </div>
@@ -70,36 +70,30 @@ export function LiveLog({
             return (
               <div
                 key={item.id}
-                className={`p-3 rounded-xl transition-all duration-300 flex items-center justify-between group ${
+                className={`border-b-2 border-slate-200 py-3 transition-colors flex items-center justify-between group ${
                   isHighlighted && item.id === activeHighlightId
-                    ? "bg-red-50/90 border border-red-200 shadow-xs"
-                    : "hover:bg-slate-50"
+                    ? "bg-amber-50"
+                    : "hover:bg-stone-50"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
-                      idx === 0
-                        ? "bg-red-100 text-red-700"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
+                  <span className="flex items-center justify-center w-6 h-6 bg-stone-100 border-2 border-slate-900 rounded text-xs font-bold text-slate-900 shrink-0">
                     {idx + 1}
                   </span>
 
                   <div className="min-w-0">
-                    <div className="text-base font-medium text-slate-900 truncate">
+                    <div className="text-sm font-bold text-slate-900 truncate">
                       {item.name}
                     </div>
-                    <div className="text-sm font-mono text-stone-500 tabular-nums truncate">
+                    <div className="text-sm font-medium text-slate-500 font-mono tabular-nums truncate">
                       {item.nim}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 ml-3">
-                  <span className="text-sm font-mono text-stone-400 tabular-nums flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-stone-400" />
+                  <span className="text-xs font-mono font-semibold text-slate-500 tabular-nums flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
                     {timeFormatted}
                   </span>
 
@@ -110,7 +104,7 @@ export function LiveLog({
                       onClick={() => onDeleteAttendance(item)}
                       title="Batalkan presensi ini"
                       aria-label={`Batalkan presensi ${item.name}`}
-                      className="p-1 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="p-1.5 text-slate-700 hover:text-red-600 hover:bg-red-50 border-2 border-slate-900 rounded-md shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -123,12 +117,12 @@ export function LiveLog({
       </div>
 
       {/* Footer Info */}
-      <div className="p-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-        <span className="flex items-center gap-1">
-          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+      <div className="p-3 bg-stone-50 border-t-2 border-slate-900 text-xs font-bold text-slate-700 flex items-center justify-between">
+        <span className="flex items-center gap-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5 text-green-600 stroke-[2.5]" />
           Sinkronisasi instan
         </span>
-        <span className="text-slate-400">Terbaru di atas</span>
+        <span className="text-slate-500 font-medium">Terbaru di atas</span>
       </div>
     </div>
   );

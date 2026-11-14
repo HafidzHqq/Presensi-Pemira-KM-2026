@@ -48,12 +48,12 @@ export function TableToolbar({
   onToggleAudio,
 }: TableToolbarProps) {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 pt-4 pb-3 border-b-2 border-slate-900 bg-white">
-      {/* Kiri: Tab Header Underline Tabs */}
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 py-3 border-b-2 border-slate-900 bg-white">
+      {/* Kiri: Tab Header */}
       <div
         role="tablist"
         aria-label="Tabel Data"
-        className="flex items-center gap-6 overflow-x-auto scrollbar-none"
+        className="flex items-center gap-2 overflow-visible select-none"
       >
         <button
           type="button"
@@ -62,7 +62,7 @@ export function TableToolbar({
           aria-controls="tabpanel-attendance"
           aria-selected={activeTab === "attendance"}
           onClick={() => onTabChange("attendance")}
-          className={`flex items-center gap-2 pb-3 -mb-[14px] border-b-4 text-sm font-bold transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-bold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer border-b-2 focus:outline-none focus:ring-0 select-none ${
             activeTab === "attendance"
               ? "border-slate-900 text-slate-900"
               : "border-transparent text-stone-500 hover:text-slate-900"
@@ -70,10 +70,10 @@ export function TableToolbar({
         >
           <span>Daftar Hadir</span>
           <span
-            className={`text-xs px-2 py-0.5 rounded-md font-bold border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] ${
+            className={`transition-all duration-200 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
               activeTab === "attendance"
-                ? "bg-amber-400 text-slate-900"
-                : "bg-stone-100 text-stone-600 border-stone-300 shadow-none"
+                ? "bg-amber-400 text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]"
+                : "bg-stone-100 text-slate-700 border-2 border-slate-400"
             }`}
           >
             {attendanceCount}
@@ -87,7 +87,7 @@ export function TableToolbar({
           aria-controls="tabpanel-dpt"
           aria-selected={activeTab === "dpt"}
           onClick={() => onTabChange("dpt")}
-          className={`flex items-center gap-2 pb-3 -mb-[14px] border-b-4 text-sm font-bold transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-bold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer border-b-2 focus:outline-none focus:ring-0 select-none ${
             activeTab === "dpt"
               ? "border-slate-900 text-slate-900"
               : "border-transparent text-stone-500 hover:text-slate-900"
@@ -95,10 +95,10 @@ export function TableToolbar({
         >
           <span>Master DPT</span>
           <span
-            className={`text-xs px-2 py-0.5 rounded-md font-bold border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] ${
+            className={`transition-all duration-200 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
               activeTab === "dpt"
-                ? "bg-amber-400 text-slate-900"
-                : "bg-stone-100 text-stone-600 border-stone-300 shadow-none"
+                ? "bg-amber-400 text-slate-900 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]"
+                : "bg-stone-100 text-slate-700 border-2 border-slate-400"
             }`}
           >
             {dptCount}
@@ -126,7 +126,7 @@ export function TableToolbar({
             <button
               type="button"
               onClick={onClearSearch}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer transition-all hover:scale-110 active:scale-95"
               title="Hapus pencarian"
               aria-label="Hapus pencarian"
             >
@@ -142,7 +142,7 @@ export function TableToolbar({
               <button
                 type="button"
                 onClick={onOpenAddModal}
-                className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4 stroke-[2]" />
                 <span>Tambah DPT</span>
@@ -152,7 +152,7 @@ export function TableToolbar({
               <button
                 type="button"
                 onClick={onOpenImportModal}
-                className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Upload className="w-4 h-4 stroke-[2]" />
                 <span>Import DPT</span>
@@ -168,7 +168,7 @@ export function TableToolbar({
               <a
                 href={`/api/sessions/${currentSessionId}/attendance?format=csv`}
                 download
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
                 title="Ekspor CSV"
                 aria-label="Ekspor CSV"
               >
@@ -190,7 +190,7 @@ export function TableToolbar({
             {currentSessionId ? (
               <Link
                 href={`/session/${currentSessionId}/report`}
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
+                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
                 title="Laporan Sesi"
                 aria-label="Laporan Sesi"
               >
@@ -216,7 +216,7 @@ export function TableToolbar({
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
           title="Muat Ulang Data"
           aria-label="Muat Ulang Data"
         >
@@ -228,7 +228,7 @@ export function TableToolbar({
         <button
           type="button"
           onClick={onToggleAudio}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
+          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
           title={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"}
           aria-label={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"}
         >

@@ -225,15 +225,15 @@ export default function StudentsPage() {
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-red-100 text-red-700 rounded-xl">
-                <Users className="w-6 h-6" />
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-red-600 text-white border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] rounded-md shrink-0 flex items-center justify-center">
+                <Users className="w-6 h-6 stroke-[2.5]" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-stone-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight font-serif">
                   Data Master Mahasiswa
                 </h1>
-                <p className="text-sm text-stone-500">
+                <p className="text-sm text-stone-600 font-medium mt-0.5">
                   Kelola basis data NIM dan Nama mahasiswa untuk keperluan presensi
                 </p>
               </div>
@@ -241,32 +241,32 @@ export default function StudentsPage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => {
                 setFormData({ id: "", nim: "", name: "" });
                 setIsAddModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-red-700 hover:bg-red-800 active:bg-red-900 text-white text-sm font-medium rounded-xl shadow-sm transition-colors cursor-pointer"
+              className="bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-4 py-2 transition-all flex items-center gap-2 cursor-pointer text-sm"
             >
-              <UserPlus className="w-4 h-4" />
+              <UserPlus className="w-4 h-4 stroke-[2.5]" />
               <span>Tambah Mahasiswa</span>
             </button>
 
             <button
               onClick={() => setIsImportModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium rounded-xl shadow-sm transition-colors"
+              className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-4 py-2 transition-all flex items-center gap-2 cursor-pointer text-sm"
             >
-              <Upload className="w-4 h-4 text-emerald-600" />
+              <Upload className="w-4 h-4 stroke-[2.5]" />
               <span>Import CSV</span>
             </button>
 
             <button
               onClick={handleExportCsv}
               disabled={students.length === 0}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-50"
+              className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-4 py-2 transition-all flex items-center gap-2 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
             >
-              <Download className="w-4 h-4 text-blue-600" />
+              <Download className="w-4 h-4 stroke-[2.5]" />
               <span>Ekspor CSV</span>
             </button>
           </div>
@@ -275,106 +275,107 @@ export default function StudentsPage() {
         {/* Status Notification */}
         {statusMessage && (
           <div
-            className={`mb-6 p-4 rounded-xl flex items-center justify-between border ${
+            className={`mb-6 p-4 rounded-md flex items-center justify-between border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] ${
               statusMessage.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                : "bg-rose-50 border-rose-200 text-rose-800"
+                ? "bg-emerald-100 text-slate-900"
+                : "bg-rose-100 text-slate-900"
             }`}
           >
             <div className="flex items-center gap-2.5">
               {statusMessage.type === "success" ? (
-                <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+                <CheckCircle className="w-5 h-5 text-emerald-800 shrink-0 stroke-[2.5]" />
               ) : (
-                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                <AlertCircle className="w-5 h-5 text-rose-800 shrink-0 stroke-[2.5]" />
               )}
-              <span className="text-sm font-medium">{statusMessage.text}</span>
+              <span className="text-sm font-bold">{statusMessage.text}</span>
             </div>
             <button
               onClick={() => setStatusMessage(null)}
-              className="text-slate-400 hover:text-slate-600 p-1"
+              className="text-slate-900 hover:text-slate-700 p-1 cursor-pointer transition-transform hover:scale-110 active:scale-95"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4 stroke-[2.5]" />
             </button>
           </div>
         )}
 
-        {/* Search & Filter Bar */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="relative w-full sm:w-96">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari berdasarkan NIM atau Nama..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white transition-all"
-            />
+        {/* Table & Toolbar Wrapper */}
+        <div className="bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg overflow-hidden mb-8 flex flex-col">
+          {/* Toolbar / Search Header */}
+          <div className="p-4 border-b-2 border-slate-900 bg-white flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="relative w-full sm:w-96">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari berdasarkan NIM atau Nama..."
+                className="w-full bg-white border-2 border-slate-900 rounded-md pl-10 pr-4 py-2 text-base md:text-sm font-normal text-slate-900 placeholder:text-stone-400 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
+              />
+            </div>
+            <div className="text-xs font-bold text-slate-900 bg-stone-100 border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] rounded-md px-3 py-1.5">
+              Menampilkan <span className="text-red-900 font-mono">{students.length}</span> mahasiswa terdaftar
+            </div>
           </div>
-          <div className="text-xs text-slate-500 font-medium">
-            Menampilkan <span className="font-semibold text-slate-800">{students.length}</span> mahasiswa terdaftar
-          </div>
-        </div>
 
-        {/* Table Content */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          {/* Table Content */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-stone-500 tracking-wider">
+              <thead className="bg-stone-50 border-b-2 border-slate-900 text-xs font-bold uppercase text-slate-700 tracking-wider">
                 <tr>
-                  <th className="px-6 py-3.5 w-16">No</th>
+                  <th className="px-6 py-3.5 w-16 text-center">No</th>
                   <th className="px-6 py-3.5">NIM Mahasiswa</th>
                   <th className="px-6 py-3.5">Nama Lengkap</th>
                   <th className="px-6 py-3.5">Terdaftar Sejak</th>
                   <th className="px-6 py-3.5 text-right w-28">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
-                      <div className="w-6 h-6 border-2 border-red-700 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                    <td colSpan={5} className="px-6 py-12 text-center text-slate-500 font-semibold">
+                      <div className="w-6 h-6 border-2 border-slate-900 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                       Memuat data mahasiswa...
                     </td>
                   </tr>
                 ) : students.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
-                      <FileSpreadsheet className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                      <p className="font-medium text-slate-700">Tidak ada data mahasiswa</p>
-                      <p className="text-xs text-slate-400 mt-1">
+                    <td colSpan={5} className="px-6 py-12 text-center text-slate-600">
+                      <FileSpreadsheet className="w-10 h-10 text-slate-400 mx-auto mb-2" />
+                      <p className="font-bold text-slate-900">Tidak ada data mahasiswa</p>
+                      <p className="text-xs text-slate-500 mt-1">
                         {search ? "Tidak ditemukan mahasiswa dengan kata kunci tersebut." : "Silakan tambah mahasiswa baru atau import dari file CSV."}
                       </p>
                     </td>
                   </tr>
                 ) : (
                   students.map((student, idx) => (
-                    <tr key={student.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-6 py-4 text-xs font-medium text-slate-400">{idx + 1}</td>
-                      <td className="px-6 py-4 font-mono tabular-nums text-sm font-semibold text-red-900">
+                    <tr key={student.id} className="border-b border-slate-300 hover:bg-stone-50 transition-colors">
+                      <td className="px-6 py-4 text-xs font-mono font-medium text-slate-500 text-center">{idx + 1}</td>
+                      <td className="px-6 py-4 font-mono tabular-nums text-sm font-bold text-red-900">
                         {student.nim}
                       </td>
-                      <td className="px-6 py-4 font-medium text-stone-900 text-sm">
+                      <td className="px-6 py-4 font-semibold text-slate-900 text-sm">
                         {student.name}
                       </td>
-                      <td className="px-6 py-4 font-mono tabular-nums text-xs text-stone-500">
+                      <td className="px-6 py-4 font-mono tabular-nums text-xs text-slate-600">
                         {student.created_at ? student.created_at.slice(0, 16) : "-"}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => {
                               setFormData({ id: student.id, nim: student.nim, name: student.name });
                               setIsEditModalOpen(true);
                             }}
                             title="Edit Mahasiswa"
-                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 bg-white border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] text-slate-700 hover:bg-amber-100 rounded-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(student)}
                             title="Hapus Mahasiswa"
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            className="p-1.5 bg-white border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] text-red-600 hover:bg-red-50 rounded-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -391,20 +392,20 @@ export default function StudentsPage() {
 
       {/* MODAL: Tambah Mahasiswa */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 animate-in fade-in duration-150">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 border-2 border-slate-900 shadow-[6px_6px_0px_0px_rgba(15,23,42,1)]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-slate-900">Tambah Mahasiswa Baru</h3>
+              <h3 className="text-lg font-bold text-slate-900 font-serif">Tambah Mahasiswa Baru</h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 stroke-[2.5]" />
               </button>
             </div>
             <form onSubmit={handleCreateSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-bold text-slate-900 mb-1.5">
                   Nomor Induk Mahasiswa (NIM)
                 </label>
                 <input
@@ -413,12 +414,12 @@ export default function StudentsPage() {
                   onChange={(e) => setFormData({ ...formData, nim: e.target.value })}
                   placeholder="Contoh: 220101016"
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono tabular-nums text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md font-mono tabular-nums text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
-                <p className="text-xs text-slate-400 mt-1">NIM harus unik untuk setiap mahasiswa.</p>
+                <p className="text-xs text-slate-500 mt-1">NIM harus unik untuk setiap mahasiswa.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-bold text-slate-900 mb-1.5">
                   Nama Lengkap Mahasiswa
                 </label>
                 <input
@@ -427,7 +428,7 @@ export default function StudentsPage() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Contoh: Fikri Firmansyah"
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
               </div>
 
@@ -435,14 +436,14 @@ export default function StudentsPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {formSubmitting ? "Menyimpan..." : "Simpan Mahasiswa"}
                 </button>
@@ -454,20 +455,20 @@ export default function StudentsPage() {
 
       {/* MODAL: Edit Mahasiswa */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 animate-in fade-in duration-150">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 border-2 border-slate-900 shadow-[6px_6px_0px_0px_rgba(15,23,42,1)]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-slate-900">Edit Data Mahasiswa</h3>
+              <h3 className="text-lg font-bold text-slate-900 font-serif">Edit Data Mahasiswa</h3>
               <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 stroke-[2.5]" />
               </button>
             </div>
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-bold text-slate-900 mb-1.5">
                   Nomor Induk Mahasiswa (NIM)
                 </label>
                 <input
@@ -475,11 +476,11 @@ export default function StudentsPage() {
                   value={formData.nim}
                   onChange={(e) => setFormData({ ...formData, nim: e.target.value })}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono tabular-nums text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md font-mono tabular-nums text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-bold text-slate-900 mb-1.5">
                   Nama Lengkap Mahasiswa
                 </label>
                 <input
@@ -487,7 +488,7 @@ export default function StudentsPage() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base md:text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
               </div>
 
@@ -495,14 +496,14 @@ export default function StudentsPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {formSubmitting ? "Menyimpan..." : "Perbarui Data"}
                 </button>
@@ -514,34 +515,34 @@ export default function StudentsPage() {
 
       {/* MODAL: Import CSV */}
       {isImportModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 animate-in fade-in duration-150">
+          <div className="bg-white rounded-lg max-w-xl w-full p-6 border-2 border-slate-900 shadow-[6px_6px_0px_0px_rgba(15,23,42,1)]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-slate-900">Import Mahasiswa dari CSV</h3>
+              <h3 className="text-lg font-bold text-slate-900 font-serif">Import Mahasiswa dari CSV</h3>
               <button
                 onClick={() => {
                   setIsImportModalOpen(false);
                   setImportPreview([]);
                 }}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5 stroke-[2.5]" />
               </button>
             </div>
 
             <div className="space-y-4">
-              <div className="p-3.5 bg-red-50/70 border border-red-100 rounded-xl text-xs text-red-900 flex items-start justify-between gap-3">
+              <div className="p-3.5 bg-stone-50 border-2 border-slate-900 rounded-md text-xs text-slate-900 flex items-start justify-between gap-3 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
                 <div>
-                  <p className="font-semibold mb-1">Format File CSV yang didukung:</p>
-                  <p className="text-red-700">
-                    Header kolom: <code className="bg-red-100 px-1 py-0.5 rounded font-mono">nim,nama</code> (atau <code className="bg-red-100 px-1 py-0.5 rounded font-mono">NIM,Nama</code>).
+                  <p className="font-bold mb-1">Format File CSV yang didukung:</p>
+                  <p className="text-slate-700">
+                    Header kolom: <code className="bg-stone-200 border border-slate-400 px-1 py-0.5 rounded font-mono">nim,nama</code> (atau <code className="bg-stone-200 border border-slate-400 px-1 py-0.5 rounded font-mono">NIM,Nama</code>).
                   </p>
                 </div>
                 <button
                   onClick={handleDownloadTemplate}
-                  className="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-red-200 rounded-lg text-red-700 font-medium hover:bg-red-50 transition-colors cursor-pointer"
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] rounded-md text-slate-900 font-bold hover:bg-stone-100 transition-all cursor-pointer text-xs"
                 >
-                  <FileText className="w-3.5 h-3.5" />
+                  <FileText className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>Download Template</span>
                 </button>
               </div>
@@ -549,7 +550,7 @@ export default function StudentsPage() {
               {/* Upload Dropzone */}
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-slate-300 hover:border-red-500 rounded-2xl p-6 text-center cursor-pointer transition-colors bg-slate-50/50 hover:bg-slate-50"
+                className="border-2 border-dashed border-slate-900 hover:border-red-600 rounded-lg p-6 text-center cursor-pointer transition-colors bg-stone-50 hover:bg-stone-100"
               >
                 <input
                   type="file"
@@ -558,28 +559,28 @@ export default function StudentsPage() {
                   accept=".csv"
                   className="hidden"
                 />
-                <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-700">
+                <Upload className="w-8 h-8 text-slate-500 mx-auto mb-2 stroke-[2]" />
+                <p className="text-sm font-bold text-slate-900">
                   Klik untuk memilih file CSV
                 </p>
-                <p className="text-xs text-slate-400 mt-1">Mendukung ekstensi .csv (maksimal 5MB)</p>
+                <p className="text-xs text-slate-500 mt-1">Mendukung ekstensi .csv (maksimal 5MB)</p>
               </div>
 
               {/* Preview Rows */}
               {importPreview.length > 0 && (
-                <div className="border border-slate-200 rounded-xl p-3 bg-slate-50">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-2">
+                <div className="border-2 border-slate-900 rounded-md p-3 bg-stone-50 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-900 mb-2">
                     <span>Pratinjau Data: {importPreview.length} mahasiswa terdeteksi</span>
                   </div>
-                  <div className="max-h-44 overflow-y-auto space-y-1 pr-1 text-xs font-mono">
+                  <div className="max-h-44 overflow-y-auto space-y-1.5 pr-1 text-xs font-mono">
                     {importPreview.slice(0, 10).map((row, i) => (
-                      <div key={i} className="flex justify-between py-1 px-2 bg-white rounded border border-slate-100">
-                        <span className="text-red-700 font-semibold">{row.nim}</span>
-                        <span className="text-slate-800 font-sans">{row.name}</span>
+                      <div key={i} className="flex justify-between py-1.5 px-2.5 bg-white rounded border border-slate-300">
+                        <span className="text-red-900 font-bold">{row.nim}</span>
+                        <span className="text-slate-900 font-sans font-medium">{row.name}</span>
                       </div>
                     ))}
                     {importPreview.length > 10 && (
-                      <div className="text-center text-[11px] text-slate-400 py-1">
+                      <div className="text-center text-[11px] text-slate-500 font-sans py-1">
                         ...dan {importPreview.length - 10} data lainnya
                       </div>
                     )}
@@ -594,7 +595,7 @@ export default function StudentsPage() {
                     setIsImportModalOpen(false);
                     setImportPreview([]);
                   }}
-                  className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium cursor-pointer"
+                  className="px-4 py-2 bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all cursor-pointer"
                 >
                   Batal
                 </button>
@@ -602,7 +603,7 @@ export default function StudentsPage() {
                   type="button"
                   onClick={handleConfirmImport}
                   disabled={importPreview.length === 0 || importing}
-                  className="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-sm font-medium rounded-xl shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 bg-red-600 text-white font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {importing ? "Mengimpor Data..." : `Proses Import (${importPreview.length})`}
                 </button>
