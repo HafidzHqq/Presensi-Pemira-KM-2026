@@ -1,5 +1,6 @@
 # dependencies
 /node_modules
+node_modules/
 /.pnp
 .pnp.js
 .yarn/install-state.gz
@@ -7,9 +8,10 @@
 # testing
 /coverage
 
-# next.js
+# next.js & turbopack
 /.next/
 /out/
+.turbo/
 
 # production
 /build
@@ -22,6 +24,12 @@ Thumbs.db:encryptable
 ehthumbs.db
 [Dd]esktop.ini
 *.pem
+*.key
+*.crt
+*.pfx
+*.tmp
+*.temp
+*.bak
 
 # debug & logs
 *.log
@@ -54,6 +62,8 @@ next-env.d.ts
 .idea/
 *.swp
 *.swo
+*.sublime-workspace
+*.sublime-project
 
 # database
 data/*.sqlite*
