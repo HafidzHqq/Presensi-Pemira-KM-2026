@@ -14,18 +14,13 @@ export default function MonitorPage() {
 
   const [currentTime, setCurrentTime] = useState<string>("");
 
-  // Skala angka menyesuaikan jumlah digit agar selalu pas di dalam cincin emas
-  const digitCount = String(Math.max(stats.totalHadir, 0)).length;
-  const numberScale =
-    digitCount <= 1
-      ? 1
-      : digitCount === 2
-      ? 0.8
-      : digitCount === 3
-      ? 0.6
-      : digitCount === 4
-      ? 0.45
-      : 0.35;
+  // Skala angka menyesuaikan jumlah digit + pemisah ribuan agar selalu pas di cincin emas
+  const countText = stats.totalHadir.toLocaleString("id-ID");
+  const widthUnits = Array.from(countText).reduce(
+    (total, char) => total + (/[0-9]/.test(char) ? 1 : 0.32),
+    0
+  );
+  const numberScale = Math.min(1, 1.16 / (0.52 * widthUnits));
 
   // Live Digital Clock
   useEffect(() => {
@@ -114,7 +109,7 @@ export default function MonitorPage() {
             }`}
             style={{ fontSize: `${numberScale}em` }}
           >
-            {stats.totalHadir.toLocaleString("id-ID")}
+            {countText}
           </span>
 
           {/* Emblem: garis emas mengapit ikon peserta, menempel di tepi atas cincin */}
