@@ -52,26 +52,26 @@ function LoginForm() {
       <div className="w-full max-w-md">
         {/* Header Branding */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl overflow-hidden bg-white/75 backdrop-blur-sm border border-white/70 shadow-lg shadow-stone-900/10 mb-3.5 mx-auto">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg overflow-hidden bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] mb-3.5 mx-auto">
             <img
               src="/ProfilPemira.jpeg"
               alt="Logo Pemira KM ITERA"
               className="w-full h-full object-cover"
             />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-stone-900 tracking-tight drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Presensi Pemira KM ITERA
           </h1>
-          <p className="text-sm text-stone-700 mt-1 font-medium drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
+          <p className="text-sm text-slate-700 mt-1 font-medium">
             Panel Administrasi Presensi &amp; Rekapitulasi Suara
           </p>
         </div>
 
         {/* Card */}
-        <div className="bg-[rgba(255,250,244,0.72)] backdrop-blur-xl border border-white/70 rounded-3xl p-8 shadow-[0_24px_60px_-24px_rgba(60,10,10,0.5)]">
+        <div className="bg-white border-2 border-slate-900 shadow-[8px_8px_0px_0px_rgba(15,23,42,1)] rounded-lg w-full max-w-md p-8 relative z-10">
           <div className="mb-6">
-            <h2 className="text-xl font-semibold text-stone-900">Masuk sebagai Admin</h2>
-            <p className="text-sm text-stone-500 mt-0.5">
+            <h2 className="text-xl font-bold text-slate-900">Masuk sebagai Admin</h2>
+            <p className="text-sm text-slate-600 mt-0.5 font-medium">
               Masukkan kredensial panitia untuk mengelola sesi dan presensi
             </p>
           </div>
@@ -81,10 +81,10 @@ function LoginForm() {
             <div
               role="alert"
               aria-live="polite"
-              className="mb-5 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-start gap-2.5"
+              className="mb-5 p-3.5 rounded-md bg-red-50 border-2 border-slate-900 text-red-900 text-xs sm:text-sm flex items-start gap-2.5 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] font-bold"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
-              <span className="font-medium leading-relaxed">{error}</span>
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+              <span className="leading-relaxed">{error}</span>
             </div>
           )}
 
@@ -92,12 +92,12 @@ function LoginForm() {
             <div>
               <label
                 htmlFor="email-input"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-bold text-slate-900 mb-1.5"
               >
                 Email Admin
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="email-input"
                   name="email"
@@ -108,7 +108,7 @@ function LoginForm() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@presensi.ac.id"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-white/60 border border-white/70 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-600 focus:bg-white/90 transition-all"
+                  className="w-full bg-white border-2 border-slate-900 rounded-md pl-10 pr-4 py-3 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
               </div>
             </div>
@@ -116,12 +116,12 @@ function LoginForm() {
             <div>
               <label
                 htmlFor="password-input"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-bold text-slate-900 mb-1.5"
               >
                 Kata Sandi
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="password-input"
                   name="password"
@@ -131,14 +131,14 @@ function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full pl-10 pr-11 py-2.5 bg-white/60 border border-white/70 rounded-xl text-slate-900 text-base md:text-sm font-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-600 focus:bg-white/90 transition-all"
+                  className="w-full bg-white border-2 border-slate-900 rounded-md pl-10 pr-11 py-3 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
                 <button
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -148,7 +148,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 bg-red-700 hover:bg-red-800 active:bg-red-900 text-white font-semibold rounded-xl text-sm transition-all shadow-md shadow-red-700/20 disabled:opacity-50 disabled:cursor-not-allowed mt-2 flex items-center justify-center gap-2"
+              className="w-full mt-6 bg-red-600 text-white font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-4 py-3.5 transition-all text-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -159,19 +159,19 @@ function LoginForm() {
           </form>
 
           {/* Quick Demo Fill */}
-          <div className="mt-6 pt-5 border-t border-white/60">
+          <div className="mt-6 pt-5 border-t-2 border-slate-900">
             <button
               type="button"
               onClick={handleUseDemo}
-              className="w-full py-2 px-3 bg-white/55 hover:bg-white/80 border border-white/70 rounded-xl text-xs font-medium text-stone-700 transition-all flex items-center justify-center gap-2"
+              className="w-full flex items-center justify-center gap-2 bg-stone-100 border-2 border-slate-900 text-slate-700 font-bold px-4 py-2 rounded-md text-sm hover:bg-stone-200 transition-all cursor-pointer shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span>Gunakan Akun Demo (admin@presensi.ac.id / admin123)</span>
             </button>
           </div>
         </div>
 
-        <p className="text-center text-xs text-stone-700 font-medium mt-6 drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)]">
+        <p className="text-center text-xs text-slate-800 font-bold mt-6">
           Pemira KM ITERA 2026 &bull; Panel Panitia
         </p>
       </div>
