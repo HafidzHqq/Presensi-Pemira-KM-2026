@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
 
 export interface AddStudentModalProps {
   isOpen: boolean;
@@ -70,13 +69,13 @@ export function AddStudentModal({
     >
       <form onSubmit={handleSubmit} className="p-6 space-y-4">
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl font-medium">
+          <div className="p-3 bg-red-100 border-2 border-slate-900 text-red-900 text-xs rounded-md font-bold shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
             {error}
           </div>
         )}
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label className="block text-sm font-bold text-slate-900 mb-1.5">
             Nomor Induk Mahasiswa (NIM)
           </label>
           <input
@@ -85,12 +84,12 @@ export function AddStudentModal({
             value={nim}
             onChange={(e) => setNim(e.target.value)}
             placeholder="Contoh: 121140089"
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base md:text-sm font-mono tabular-nums focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full bg-white border-2 border-slate-900 rounded-md px-4 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow font-mono tabular-nums tracking-wide"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label className="block text-sm font-bold text-slate-900 mb-1.5">
             Nama Lengkap Mahasiswa
           </label>
           <input
@@ -99,27 +98,26 @@ export function AddStudentModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Budi Santoso"
-            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base md:text-sm focus:ring-2 focus:ring-red-600 focus:outline-hidden"
+            className="w-full bg-white border-2 border-slate-900 rounded-md px-4 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow"
           />
         </div>
 
-        <div className="flex gap-2.5 pt-3 border-t border-slate-100 justify-end">
-          <Button
+        <div className="flex justify-end gap-4 mt-8">
+          <button
             type="button"
-            variant="secondary"
             disabled={loading}
             onClick={onClose}
+            className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-6 py-2 transition-all cursor-pointer"
           >
             Batal
-          </Button>
-          <Button
+          </button>
+          <button
             type="submit"
-            variant="primary"
             disabled={loading || !nim.trim() || !name.trim()}
-            className="text-sm font-semibold"
+            className="bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-6 py-2 transition-all cursor-pointer disabled:opacity-50"
           >
             {loading ? "Menyimpan..." : "Simpan Mahasiswa"}
-          </Button>
+          </button>
         </div>
       </form>
     </Modal>

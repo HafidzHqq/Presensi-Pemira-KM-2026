@@ -393,12 +393,13 @@ export default function StudentsPage() {
       {/* MODAL: Tambah Mahasiswa */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 animate-in fade-in duration-150">
-          <div className="bg-white rounded-lg max-w-md w-full p-6 border-2 border-slate-900 shadow-[6px_6px_0px_0px_rgba(15,23,42,1)]">
-            <div className="flex items-center justify-between mb-4">
+          <div className="bg-white border-2 border-slate-900 shadow-[8px_8px_0px_0px_rgba(15,23,42,1)] rounded-lg w-full max-w-md overflow-hidden p-6">
+            <div className="flex items-center justify-between border-b-2 border-slate-900 pb-4 mb-4">
               <h3 className="text-lg font-bold text-slate-900 font-serif">Tambah Mahasiswa Baru</h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
+                className="flex items-center justify-center w-8 h-8 bg-white border-2 border-slate-900 hover:bg-red-500 hover:text-white rounded-md transition-colors shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none cursor-pointer"
+                title="Tutup modal"
               >
                 <X className="w-5 h-5 stroke-[2.5]" />
               </button>
@@ -414,7 +415,7 @@ export default function StudentsPage() {
                   onChange={(e) => setFormData({ ...formData, nim: e.target.value })}
                   placeholder="Contoh: 220101016"
                   required
-                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md font-mono tabular-nums text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
+                  className="w-full bg-white border-2 border-slate-900 rounded-md px-4 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow font-mono tabular-nums tracking-wide"
                 />
                 <p className="text-xs text-slate-500 mt-1">NIM harus unik untuk setiap mahasiswa.</p>
               </div>
@@ -428,22 +429,22 @@ export default function StudentsPage() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Contoh: Fikri Firmansyah"
                   required
-                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
+                  className="w-full bg-white border-2 border-slate-900 rounded-md px-4 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-3">
+              <div className="flex justify-end gap-4 mt-8">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all cursor-pointer"
+                  className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-6 py-2 transition-all cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="px-4 py-2 bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all disabled:opacity-50 cursor-pointer"
+                  className="bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-6 py-2 transition-all cursor-pointer disabled:opacity-50"
                 >
                   {formSubmitting ? "Menyimpan..." : "Simpan Mahasiswa"}
                 </button>
@@ -456,12 +457,13 @@ export default function StudentsPage() {
       {/* MODAL: Edit Mahasiswa */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 animate-in fade-in duration-150">
-          <div className="bg-white rounded-lg max-w-md w-full p-6 border-2 border-slate-900 shadow-[6px_6px_0px_0px_rgba(15,23,42,1)]">
-            <div className="flex items-center justify-between mb-4">
+          <div className="bg-white border-2 border-slate-900 shadow-[8px_8px_0px_0px_rgba(15,23,42,1)] rounded-lg w-full max-w-md overflow-hidden p-6">
+            <div className="flex items-center justify-between border-b-2 border-slate-900 pb-4 mb-4">
               <h3 className="text-lg font-bold text-slate-900 font-serif">Edit Data Mahasiswa</h3>
               <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
+                className="flex items-center justify-center w-8 h-8 bg-white border-2 border-slate-900 hover:bg-red-500 hover:text-white rounded-md transition-colors shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none cursor-pointer"
+                title="Tutup modal"
               >
                 <X className="w-5 h-5 stroke-[2.5]" />
               </button>
@@ -476,7 +478,7 @@ export default function StudentsPage() {
                   value={formData.nim}
                   onChange={(e) => setFormData({ ...formData, nim: e.target.value })}
                   required
-                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md font-mono tabular-nums text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
+                  className="w-full bg-white border-2 border-slate-900 rounded-md px-4 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow font-mono tabular-nums tracking-wide"
                 />
               </div>
               <div>
@@ -488,22 +490,22 @@ export default function StudentsPage() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
-                  className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-900 rounded-md text-base md:text-sm font-normal text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
+                  className="w-full bg-white border-2 border-slate-900 rounded-md px-4 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-3">
+              <div className="flex justify-end gap-4 mt-8">
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all cursor-pointer"
+                  className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-6 py-2 transition-all cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="px-4 py-2 bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md text-sm transition-all disabled:opacity-50 cursor-pointer"
+                  className="bg-amber-400 text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none rounded-md px-6 py-2 transition-all cursor-pointer disabled:opacity-50"
                 >
                   {formSubmitting ? "Menyimpan..." : "Perbarui Data"}
                 </button>

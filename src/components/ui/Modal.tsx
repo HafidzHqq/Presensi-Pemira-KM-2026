@@ -47,7 +47,7 @@ export function Modal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 animate-in fade-in duration-150"
       onClick={(e) => {
         if (contentRef.current && !contentRef.current.contains(e.target as Node)) {
           onClose();
@@ -56,27 +56,27 @@ export function Modal({
     >
       <div
         ref={contentRef}
-        className={`w-full ${sizeClasses[size]} bg-[rgba(255,252,247,0.95)] backdrop-blur-xl border border-white/75 rounded-2xl shadow-[0_24px_60px_-20px_rgba(60,10,10,0.55)] overflow-hidden flex flex-col`}
+        className={`w-full ${sizeClasses[size]} bg-white border-2 border-slate-900 shadow-[8px_8px_0px_0px_rgba(15,23,42,1)] rounded-lg overflow-hidden flex flex-col`}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-white/60 flex items-center justify-between">
+        <div className="px-6 py-4 border-b-2 border-slate-900 flex items-center justify-between bg-stone-50">
           <div>
-            <h3 className="font-semibold text-stone-900 text-lg">{title}</h3>
+            <h3 className="font-bold text-slate-900 text-lg font-serif">{title}</h3>
             {description && (
-              <p className="text-sm text-stone-500 mt-0.5 measure">{description}</p>
+              <p className="text-sm font-medium text-slate-600 mt-0.5 measure">{description}</p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-white/70 transition-colors cursor-pointer"
+            className="flex items-center justify-center w-8 h-8 bg-white border-2 border-slate-900 hover:bg-red-500 hover:text-white rounded-md transition-colors shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none cursor-pointer shrink-0 ml-4"
             title="Tutup modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5 stroke-[2.5]" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-5">{children}</div>
+        <div>{children}</div>
       </div>
     </div>
   );
