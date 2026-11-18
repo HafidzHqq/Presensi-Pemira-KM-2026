@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import { Plus, ScanLine, Lock, Unlock, Trash2, ChevronDown } from "lucide-react";
+import { Plus, Lock, Unlock, Trash2, ChevronDown } from "lucide-react";
 
 export interface SessionItem {
   id: string;
@@ -189,31 +188,6 @@ export function SessionBar({
           <p className="text-xs font-semibold text-amber-800 mt-1">
             Belum ada sesi aktif. Buat sesi baru untuk mulai mencatat presensi.
           </p>
-        )}
-      </div>
-
-      {/* Kanan: Tombol Utama Buka Workstation */}
-      <div className="shrink-0 w-full md:w-auto">
-        {hasActiveSession && currentSession ? (
-          <Link href={`/session/${currentSession.id}`} className="block w-full md:w-auto">
-            <button
-              type="button"
-              className="w-full md:w-auto inline-flex items-center justify-center gap-2 bg-red-600 text-white font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-md px-8 py-3.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none cursor-pointer"
-            >
-              <ScanLine className="w-5 h-5 stroke-[2]" />
-              <span>Buka Workstation</span>
-            </button>
-          </Link>
-        ) : (
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            className="w-full md:w-auto inline-flex items-center justify-center gap-2 bg-stone-200 text-stone-500 font-bold border-2 border-stone-400 rounded-md px-8 py-3.5 transition-all cursor-not-allowed"
-          >
-            <ScanLine className="w-5 h-5 stroke-[2]" />
-            <span>Buka Workstation</span>
-          </button>
         )}
       </div>
     </section>

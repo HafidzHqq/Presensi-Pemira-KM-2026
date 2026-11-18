@@ -9,7 +9,6 @@ import {
   TableToolbar,
   AttendanceTable,
   DptTable,
-  AddStudentModal,
   ImportStudentsModal,
   CreateSessionModal,
   type SessionItem,
@@ -37,7 +36,6 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 250);
 
-  const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [sessionActionPending, setSessionActionPending] = useState(false);
@@ -223,7 +221,7 @@ export default function DashboardPage() {
           Dasbor Presensi
         </h1>
 
-        {/* Lapisan Atas: Kontrol Sesi & Aksi Workstation */}
+        {/* Lapisan Atas: Kontrol Sesi */}
         <SessionBar
           sessions={sessions}
           currentSession={currentSession}
@@ -261,7 +259,6 @@ export default function DashboardPage() {
             onSearchChange={setSearchQuery}
             onClearSearch={() => setSearchQuery("")}
             currentSessionId={currentSession?.id}
-            onOpenAddModal={() => setShowAddModal(true)}
             onOpenImportModal={() => setShowImportModal(true)}
             onRefresh={() => {
               loadDashboardData(currentSession?.id);
@@ -292,11 +289,6 @@ export default function DashboardPage() {
         </div>
       </main>
 
-      <AddStudentModal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        onSuccess={() => { loadStudents(); loadDashboardData(currentSession?.id, true); }}
-      />
       <ImportStudentsModal
         isOpen={showImportModal}
         onClose={() => setShowImportModal(false)}

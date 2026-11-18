@@ -7,7 +7,6 @@ import {
   X,
   Download,
   Upload,
-  Plus,
   RefreshCw,
   Volume2,
   VolumeX,
@@ -23,7 +22,6 @@ export interface TableToolbarProps {
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
   currentSessionId?: string;
-  onOpenAddModal?: () => void;
   onOpenImportModal?: () => void;
   onRefresh: () => void;
   isRefreshing?: boolean;
@@ -40,7 +38,6 @@ export function TableToolbar({
   onSearchChange,
   onClearSearch,
   currentSessionId,
-  onOpenAddModal,
   onOpenImportModal,
   onRefresh,
   isRefreshing = false,
@@ -93,7 +90,7 @@ export function TableToolbar({
               : "border-transparent text-stone-500 hover:text-slate-900"
           }`}
         >
-          <span>Master DPT</span>
+          <span>Absen</span>
           <span
             className={`transition-all duration-200 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
               activeTab === "dpt"
@@ -138,16 +135,6 @@ export function TableToolbar({
         {/* Tombol kontekstual DPT */}
         {activeTab === "dpt" && (
           <>
-            {onOpenAddModal && (
-              <button
-                type="button"
-                onClick={onOpenAddModal}
-                className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none flex items-center gap-1.5 cursor-pointer shrink-0"
-              >
-                <Plus className="w-4 h-4 stroke-[2]" />
-                <span>Tambah DPT</span>
-              </button>
-            )}
             {onOpenImportModal && (
               <button
                 type="button"
