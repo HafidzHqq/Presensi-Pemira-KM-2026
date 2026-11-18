@@ -26,6 +26,10 @@ export interface Session {
   status: "active" | "closed";
   created_at: string;
   total_attendance?: number;
+  /** Sesi bawaan sistem: tidak bisa dihapus, hanya bisa ditutup/dibuka. */
+  locked?: boolean;
+  /** Urutan tampil untuk sesi terkunci (kecil di atas). */
+  sort_order?: number;
 }
 
 export interface Attendance {
@@ -42,6 +46,51 @@ export interface Admin {
   password_hash: string;
   name: string;
   created_at: string;
+}
+
+/**
+ * Sesi tetap bawaan sistem. Tidak bisa dihapus lewat API maupun UI —
+ * hanya bisa ditutup / dibuka kembali.
+ */
+export const LOCKED_SESSIONS: ReadonlyArray<{
+  id: string;
+  title: string;
+  note: string;
+  sort_order: number;
+}> = [
+  {
+    id: "session-fixed-tpb",
+    title: "Diskusi Publik TPB",
+    note: "Sesi tetap Pemira KM ITERA 2026 — Diskusi Publik TPB",
+    sort_order: 1,
+  },
+  {
+    id: "session-fixed-fs",
+    title: "Diskusi Publik FS",
+    note: "Sesi tetap Pemira KM ITERA 2026 — Diskusi Publik FS",
+    sort_order: 2,
+  },
+  {
+    id: "session-fixed-ftik",
+    title: "Diskusi Publik FTIK",
+    note: "Sesi tetap Pemira KM ITERA 2026 — Diskusi Publik FTIK",
+    sort_order: 3,
+  },
+  {
+    id: "session-fixed-fti",
+    title: "Diskusi Publik FTI",
+    note: "Sesi tetap Pemira KM ITERA 2026 — Diskusi Publik FTI",
+    sort_order: 4,
+  },
+];
+
+export const LOCKED_SESSION_IDS: ReadonlySet<string> = new Set(
+  LOCKED_SESSIONS.map((session) => session.id)
+);
+
+/** True bila sesi tidak boleh dihapus (sesi tetap bawaan sistem). */
+export function isLockedSession(session: { id: string; locked?: boolean }): boolean {
+  return session.locked === true || LOCKED_SESSION_IDS.has(session.id);
 }
 
 /** Nama koleksi Cloud Firestore. */
@@ -122,6 +171,44 @@ export async function removeDoc(collectionName: string, id: string): Promise<voi
   await deleteDoc(doc(getDb(), collectionName, id));
 }
 
+/**
+ * Pastikan 4 sesi tetap selalu ada dan bertanda `locked`.
+ * Aman dipanggil berulang — hanya menulis bila dokumen belum ada / belum terkunci.
+ */
+async function ensureLockedSessions(): Promise<void> {
+  const db = getDb();
+  const now = nowLocalSqlString();
+  const today = todayLocalDateString();
+
+  for (const fixed of LOCKED_SESSIONS) {
+    const ref = doc(db, COLLECTIONS.sessions, fixed.id);
+    const snapshot = await getDoc(ref);
+
+    if (!snapshot.exists()) {
+      await setDoc(ref, {
+        id: fixed.id,
+        title: fixed.title,
+        date: today,
+        note: fixed.note,
+        status: "active",
+        created_at: now,
+        locked: true,
+        sort_order: fixed.sort_order,
+      });
+      continue;
+    }
+
+    const data = snapshot.data() as Record<string, unknown>;
+    if (data.locked !== true || data.sort_order !== fixed.sort_order) {
+      await setDoc(
+        ref,
+        { ...data, locked: true, sort_order: fixed.sort_order },
+        { merge: true }
+      );
+    }
+  }
+}
+
 async function seedInitialData(): Promise<void> {
   const db = getDb();
 
@@ -167,32 +254,6 @@ async function seedInitialData(): Promise<void> {
     }
   }
 
-  if (await isCollectionEmpty(COLLECTIONS.sessions)) {
-    const sessionId = crypto.randomUUID();
-    const now = nowLocalSqlString();
-    await setDoc(doc(db, COLLECTIONS.sessions, sessionId), {
-      id: sessionId,
-      title: "Kuliah Pemrograman Web - Pertemuan 1",
-      date: todayLocalDateString(),
-      note: "Sesi presensi perkuliahan regular di Lab Komputer",
-      status: "active",
-      created_at: now,
-    });
-
-    // Dua presensi contoh untuk demonstrasi.
-    const demoAttendance = [
-      { nim: "220101001", name: "Ahmad Rizky Pratama" },
-      { nim: "220101002", name: "Bunga Citra Lestari" },
-    ];
-    for (const entry of demoAttendance) {
-      const attendanceId = attendanceDocId(sessionId, entry.nim);
-      await setDoc(doc(db, COLLECTIONS.attendance, attendanceId), {
-        id: attendanceId,
-        session_id: sessionId,
-        nim: entry.nim,
-        name: entry.name,
-        scanned_at: now,
-      });
-    }
-  }
+  // Sesi tetap: selalu dipastikan ada, walau koleksi sesi sudah berisi data lain.
+  await ensureLockedSessions();
 }

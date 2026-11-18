@@ -17,6 +17,7 @@ import {
   nowLocalSqlString,
   getDocData,
   removeDoc,
+  isLockedSession,
   type Student,
   type Session,
   type Attendance,
@@ -52,9 +53,15 @@ function sortByNim<T extends { nim: string }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => a.nim.localeCompare(b.nim, "id"));
 }
 
-/** Setara ORDER BY date DESC, created_at DESC. */
+/** Sesi tetap (locked) tampil lebih dulu sesuai sort_order, sisanya terbaru dulu. */
 function sortSessionsNewestFirst(sessions: Session[]): Session[] {
   return [...sessions].sort((a, b) => {
+    const aLocked = isLockedSession(a) ? 1 : 0;
+    const bLocked = isLockedSession(b) ? 1 : 0;
+    if (aLocked !== bLocked) return bLocked - aLocked;
+    if (aLocked && bLocked) {
+      return (a.sort_order ?? 99) - (b.sort_order ?? 99);
+    }
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return (b.created_at || "").localeCompare(a.created_at || "");
   });
@@ -441,6 +448,8 @@ export async function updateSession(
     note: data.note !== undefined ? data.note.trim() || null : current.note,
     status: data.status !== undefined ? data.status : current.status,
     created_at: current.created_at,
+    locked: current.locked ?? false,
+    sort_order: current.sort_order,
   };
 
   await setDoc(
@@ -453,6 +462,13 @@ export async function updateSession(
 
 export async function deleteSession(id: string): Promise<boolean> {
   await ensureSeeded();
+
+  const existing = await getDocData<Session>(COLLECTIONS.sessions, id);
+  if (existing && isLockedSession(existing)) {
+    throw new Error(
+      "Sesi ini adalah sesi tetap dan tidak dapat dihapus. Tutup sesi bila sudah selesai."
+    );
+  }
 
   // Cascade manual: hapus seluruh presensi milik sesi ini (setara ON DELETE CASCADE).
   const attendanceSnapshot = await getDocs(

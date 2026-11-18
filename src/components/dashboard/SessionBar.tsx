@@ -10,6 +10,9 @@ export interface SessionItem {
   note?: string | null;
   status: "active" | "closed";
   total_attendance?: number;
+  /** Sesi tetap bawaan sistem: tidak bisa dihapus. */
+  locked?: boolean;
+  sort_order?: number;
 }
 
 export interface SessionBarProps {
@@ -76,10 +79,15 @@ export function SessionBar({
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
               >
-                <span className="truncate">
-                  {currentSession
-                    ? `${currentSession.title} (${currentSession.status === "active" ? "Aktif" : "Ditutup"})`
-                    : "Pilih sesi..."}
+                <span className="flex items-center gap-1.5 min-w-0">
+                  {currentSession?.locked && (
+                    <Lock className="w-3 h-3 stroke-[2.5] shrink-0 opacity-70" />
+                  )}
+                  <span className="truncate">
+                    {currentSession
+                      ? `${currentSession.title} (${currentSession.status === "active" ? "Aktif" : "Ditutup"})`
+                      : "Pilih sesi..."}
+                  </span>
                 </span>
                 <ChevronDown
                   size={18}
@@ -111,8 +119,13 @@ export function SessionBar({
                             : "font-semibold text-slate-700 hover:bg-stone-100"
                         }`}
                       >
-                        <span className="truncate block">
-                          {s.title} ({s.status === "active" ? "Aktif" : "Ditutup"})
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          {s.locked && (
+                            <Lock className="w-3 h-3 stroke-[2.5] shrink-0 opacity-70" />
+                          )}
+                          <span className="truncate block">
+                            {s.title} ({s.status === "active" ? "Aktif" : "Ditutup"})
+                          </span>
                         </span>
                       </div>
                     );
@@ -171,7 +184,7 @@ export function SessionBar({
             </button>
           )}
 
-          {currentSession && onDeleteSession && (
+          {currentSession && onDeleteSession && !currentSession.locked && (
             <button
               type="button"
               disabled={sessionActionPending}

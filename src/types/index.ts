@@ -13,6 +13,9 @@ export interface Session {
   status: "active" | "closed";
   created_at: string;
   total_attendance?: number;
+  /** Sesi tetap bawaan sistem: tidak bisa dihapus. */
+  locked?: boolean;
+  sort_order?: number;
 }
 
 export interface Attendance {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionById, updateSession, deleteSession } from "@/lib/db-service";
+import { isLockedSession } from "@/lib/db";
 
 export async function GET(
   _request: Request,
@@ -44,6 +45,16 @@ export async function DELETE(
     const existing = await getSessionById(id);
     if (!existing) {
       return NextResponse.json({ error: "Sesi tidak ditemukan." }, { status: 404 });
+    }
+
+    if (isLockedSession(existing)) {
+      return NextResponse.json(
+        {
+          error:
+            "Sesi ini adalah sesi tetap dan tidak dapat dihapus. Tutup sesi bila sudah selesai.",
+        },
+        { status: 403 }
+      );
     }
 
     await deleteSession(id);

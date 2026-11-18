@@ -162,6 +162,10 @@ export default function DashboardPage() {
   };
 
   const handleDeleteSession = async (ses: SessionItem) => {
+    if (ses.locked) {
+      alert("Sesi ini adalah sesi tetap dan tidak dapat dihapus.");
+      return;
+    }
     const total = ses.total_attendance ?? 0;
     const pesan =
       `Hapus sesi "${ses.title}" secara permanen?` +
