@@ -48,7 +48,6 @@ pnpm-debug.log*
 .env.test.local
 .env.production.local
 service-account*.json
-*firebase-adminsdk*.json
 
 # vercel
 .vercel

@@ -19,9 +19,9 @@
 --    penghapusan sesi/mahasiswa otomatis membersihkan presensinya
 --    (menggantikan cascade manual di kode lama).
 --
--- 4. RLS diaktifkan dengan policy permisif, sama seperti `firestore.rules`
---    sebelumnya. Proteksi sebenarnya ada di middleware Next.js + JWT
---    (HTTP-only cookie). Jalankan file ini di SQL Editor Supabase.
+-- 4. RLS diaktifkan di sini sebagai baseline; 0002_lockdown.sql menggantinya
+--    dengan policy berbasis secret. Proteksi juga ada di middleware Next.js
+--    + JWT (HTTP-only cookie). Jalankan file ini lewat npm run db:migrate.
 -- =============================================================================
 
 create extension if not exists pgcrypto with schema extensions;
@@ -86,8 +86,7 @@ create index if not exists students_name_idx on public.students (lower(name));
 -- ----------------------------------------------------------------------------
 -- attendance
 -- ----------------------------------------------------------------------------
--- `unique (session_id, nim)` menggantikan ID dokumen deterministik
--- `${session_id}_${nim}` yang dipakai di Firestore.
+-- `unique (session_id, nim)` menjamin satu presensi per mahasiswa per sesi.
 create table if not exists public.attendance (
   id         uuid primary key default gen_random_uuid(),
   session_id text not null references public.sessions (id) on delete cascade,
@@ -101,7 +100,7 @@ create table if not exists public.attendance (
 create index if not exists attendance_nim_idx on public.attendance (nim);
 
 -- ----------------------------------------------------------------------------
--- View: sesi + jumlah presensi (pengganti getCountFromServer Firestore)
+-- View: sesi + jumlah presensi peserta yang berhak pada sesi itu
 -- ----------------------------------------------------------------------------
 create or replace view public.sessions_with_counts
 with (security_invoker = true) as
@@ -164,7 +163,7 @@ as $$
 $$;
 
 -- ----------------------------------------------------------------------------
--- RLS — permisis permisif, sejalan dengan firestore.rules sebelumnya.
+-- RLS baseline — ditindaklanjuti oleh 0002_lockdown.sql.
 -- ----------------------------------------------------------------------------
 alter table public.admins     enable row level security;
 alter table public.sessions   enable row level security;
