@@ -23,10 +23,20 @@ interface Student {
   nim: string;
   name: string;
   created_at: string;
+  email?: string | null;
+  prodi?: string | null;
+  fakultas?: string | null;
+  jenjang?: string | null;
+  status_pemeriksaan?: string | null;
+  angkatan?: string | null;
 }
+
+const PAGE_SIZE = 100;
 
 export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
+  const [totalStudents, setTotalStudents] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   // Tunda query 300ms supaya mengetik tidak memicu satu request HTTP per huruf.
@@ -47,14 +57,20 @@ export default function StudentsPage() {
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchStudents = async (query = "") => {
+  const fetchStudents = async (query = "", targetPage = 1, append = false) => {
     try {
       setLoading(true);
-      const url = query ? `/api/students?q=${encodeURIComponent(query)}` : "/api/students";
-      const res = await fetch(url);
+      const params = new URLSearchParams({
+        limit: String(PAGE_SIZE),
+        offset: String((targetPage - 1) * PAGE_SIZE),
+      });
+      if (query.trim()) params.set("q", query.trim());
+      const res = await fetch(`/api/students?${params.toString()}`);
       const data = await res.json();
       if (data.success) {
-        setStudents(data.data);
+        setStudents((prev) => (append ? [...prev, ...(data.data || [])] : data.data || []));
+        setTotalStudents(data.total || 0);
+        setPage(targetPage);
       }
     } catch {
       setStatusMessage({ type: "error", text: "Gagal memuat data mahasiswa" });
@@ -66,6 +82,8 @@ export default function StudentsPage() {
   useEffect(() => {
     fetchStudents(debouncedSearch);
   }, [debouncedSearch]);
+
+  const loadMore = () => fetchStudents(debouncedSearch, page + 1, true);
 
   // Handle Create Student
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -143,6 +161,10 @@ export default function StudentsPage() {
       No: index + 1,
       NIM: s.nim,
       Nama: s.name,
+      Prodi: s.prodi || "",
+      Fakultas: s.fakultas || "",
+      Angkatan: s.angkatan || "",
+      Status: s.status_pemeriksaan || "",
       "Tanggal Terdaftar": s.created_at,
     }));
 
@@ -208,7 +230,7 @@ export default function StudentsPage() {
 
   // Download template CSV
   const handleDownloadTemplate = () => {
-    const template = "nim,nama\n220101016,Fikri Firmansyah\n220101017,Halimah Tusadiah\n220101018,Irfan Bachdim";
+    const template = "nim,nama\n120180054,Rima Aulia\n121180002,AINA RAHMA DINI";
     const blob = new Blob([template], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -308,12 +330,13 @@ export default function StudentsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari berdasarkan NIM atau Nama..."
+                placeholder="Cari berdasarkan NIM, Nama, Prodi, atau Fakultas..."
                 className="w-full bg-white border-2 border-slate-900 rounded-md pl-10 pr-4 py-2 text-base md:text-sm font-normal text-slate-900 placeholder:text-stone-400 focus:outline-none focus:ring-0 focus:shadow-[inset_2px_2px_0px_0px_rgba(15,23,42,1)] transition-shadow"
               />
             </div>
             <div className="text-xs font-bold text-slate-900 bg-stone-100 border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] rounded-md px-3 py-1.5">
-              Menampilkan <span className="text-red-900 font-mono">{students.length}</span> mahasiswa terdaftar
+              Menampilkan <span className="text-red-900 font-mono">{students.length}</span> dari{" "}
+              <span className="text-red-900 font-mono">{totalStudents}</span> mahasiswa terdaftar
             </div>
           </div>
 
@@ -325,6 +348,10 @@ export default function StudentsPage() {
                   <th className="px-6 py-3.5 w-16 text-center">No</th>
                   <th className="px-6 py-3.5">NIM Mahasiswa</th>
                   <th className="px-6 py-3.5">Nama Lengkap</th>
+                  <th className="px-6 py-3.5">Program Studi</th>
+                  <th className="px-6 py-3.5">Fakultas</th>
+                  <th className="px-6 py-3.5">Angkatan</th>
+                  <th className="px-6 py-3.5">Status</th>
                   <th className="px-6 py-3.5">Terdaftar Sejak</th>
                   <th className="px-6 py-3.5 text-right w-28">Aksi</th>
                 </tr>
@@ -332,14 +359,14 @@ export default function StudentsPage() {
               <tbody className="divide-y divide-slate-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-slate-500 font-semibold">
+                    <td colSpan={9} className="px-6 py-12 text-center text-slate-500 font-semibold">
                       <div className="w-6 h-6 border-2 border-slate-900 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                       Memuat data mahasiswa...
                     </td>
                   </tr>
                 ) : students.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-slate-600">
+                    <td colSpan={9} className="px-6 py-12 text-center text-slate-600">
                       <FileSpreadsheet className="w-10 h-10 text-slate-400 mx-auto mb-2" />
                       <p className="font-bold text-slate-900">Tidak ada data mahasiswa</p>
                       <p className="text-xs text-slate-500 mt-1">
@@ -356,6 +383,18 @@ export default function StudentsPage() {
                       </td>
                       <td className="px-6 py-4 font-semibold text-slate-900 text-sm">
                         {student.name}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-700">
+                        {student.prodi || "-"}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-600">
+                        {student.fakultas || "-"}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-600">
+                        {student.angkatan || "-"}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-600">
+                        {student.status_pemeriksaan || "-"}
                       </td>
                       <td className="px-6 py-4 font-mono tabular-nums text-xs text-slate-600">
                         {student.created_at ? student.created_at.slice(0, 16) : "-"}
@@ -388,6 +427,18 @@ export default function StudentsPage() {
             </table>
           </div>
         </div>
+
+        {students.length < totalStudents && (
+          <div className="flex justify-center mb-8">
+            <button
+              onClick={loadMore}
+              disabled={loading}
+              className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-1 hover:shadow-[5px_5px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md px-6 py-2.5 text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none cursor-pointer"
+            >
+              {loading ? "Memuat..." : `Muat lebih banyak (${totalStudents - students.length} lagi)`}
+            </button>
+          </div>
+        )}
       </main>
 
       {/* MODAL: Tambah Mahasiswa */}
@@ -413,7 +464,7 @@ export default function StudentsPage() {
                   type="text"
                   value={formData.nim}
                   onChange={(e) => setFormData({ ...formData, nim: e.target.value })}
-                  placeholder="Contoh: 220101016"
+                  placeholder="Contoh: 120180054"
                   required
                   className="w-full bg-white border-2 border-slate-900 rounded-md px-4 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-0 focus:shadow-[inset_3px_3px_0px_0px_rgba(15,23,42,1)] transition-shadow font-mono tabular-nums tracking-wide"
                 />

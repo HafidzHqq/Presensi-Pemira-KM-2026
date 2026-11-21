@@ -17,6 +17,9 @@ export interface StudentItem {
   id?: string;
   nim: string;
   name: string;
+  prodi?: string | null;
+  angkatan?: string | null;
+  fakultas?: string | null;
 }
 
 export interface DptTableProps {
@@ -97,11 +100,11 @@ export function DptTable({
                       {st.name}
                     </TableCell>
                     <TableCell className="text-stone-600 text-xs">
-                      {getProdiFromNim(st.nim)}
+                      {st.prodi || getProdiFromNim(st.nim)}
                     </TableCell>
                     <TableCell className="text-stone-600">
                       <span className="px-2.5 py-0.5 rounded-md bg-stone-100 border-2 border-slate-400 font-bold text-xs text-slate-700">
-                        {getAngkatanFromNim(st.nim)}
+                        {st.angkatan || getAngkatanFromNim(st.nim)}
                       </span>
                     </TableCell>
                     <TableCell className="text-center">

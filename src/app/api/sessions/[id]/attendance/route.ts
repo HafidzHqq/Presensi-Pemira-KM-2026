@@ -40,7 +40,7 @@ export async function GET(
       session,
       data: attendance,
       total: attendance.length,
-      totalDpt: await getStudentsCount(),
+      totalDpt: await getStudentsCount(id),
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Gagal mengambil daftar kehadiran";
@@ -69,6 +69,9 @@ export async function POST(
     }
     if (result.status === "session_closed") {
       return NextResponse.json(result, { status: 409 });
+    }
+    if (result.status === "not_eligible") {
+      return NextResponse.json(result, { status: 403 });
     }
 
     return NextResponse.json(result, { status: 200 });

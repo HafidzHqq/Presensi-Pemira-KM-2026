@@ -16,8 +16,26 @@ import {
 } from "@/components/dashboard";
 import { getProdiFromNim } from "@/lib/nim-utils";
 
-type StudentRecord = { id: string; nim: string; name: string; created_at?: string };
-type RawAttendance = { id: string; session_id: string; nim: string; name?: string; student_name?: string; scanned_at: string };
+type StudentRecord = {
+  id: string;
+  nim: string;
+  name: string;
+  created_at?: string;
+  prodi?: string | null;
+  angkatan?: string | null;
+  fakultas?: string | null;
+};
+type RawAttendance = {
+  id: string;
+  session_id: string;
+  nim: string;
+  name?: string;
+  student_name?: string;
+  scanned_at: string;
+  prodi?: string | null;
+  angkatan?: string | null;
+  fakultas?: string | null;
+};
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -56,6 +74,9 @@ export default function DashboardPage() {
             nim: a.nim,
             name: a.name || a.student_name || "Mahasiswa",
             scanned_at: a.scanned_at,
+            prodi: a.prodi,
+            angkatan: a.angkatan,
+            fakultas: a.fakultas,
           }))
         );
       }
@@ -67,10 +88,13 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const loadStudents = useCallback(async () => {
+  const loadStudents = useCallback(async (query = "", sessionId?: string) => {
     try {
       setLoadingStudents(true);
-      const res = await fetch("/api/students");
+      const params = new URLSearchParams({ limit: "100" });
+      if (query.trim()) params.set("q", query.trim());
+      if (sessionId) params.set("sessionId", sessionId);
+      const res = await fetch(`/api/students?${params.toString()}`);
       const json = await res.json();
       if (json.success && json.data) setStudents(json.data);
     } catch (err) {
@@ -85,8 +109,8 @@ export default function DashboardPage() {
   }, [loadDashboardData]);
 
   useEffect(() => {
-    if (activeTab === "dpt" && students.length === 0) loadStudents();
-  }, [activeTab, students.length, loadStudents]);
+    if (activeTab === "dpt") loadStudents(debouncedSearch, currentSession?.id);
+  }, [activeTab, debouncedSearch, currentSession?.id, loadStudents]);
 
   const handleDeleteAttendance = async (nim: string) => {
     if (!currentSession) return;
@@ -204,17 +228,6 @@ export default function DashboardPage() {
     );
   }, [attendances, debouncedSearch]);
 
-  const filteredStudents = useMemo(() => {
-    const q = debouncedSearch.toLowerCase().trim();
-    if (!q) return students;
-    return students.filter(
-      (st) =>
-        st.nim.toLowerCase().includes(q) ||
-        st.name.toLowerCase().includes(q) ||
-        getProdiFromNim(st.nim).toLowerCase().includes(q)
-    );
-  }, [students, debouncedSearch]);
-
   const attendedNims = useMemo(() => new Set(attendances.map((a) => a.nim)), [attendances]);
 
   return (
@@ -255,7 +268,7 @@ export default function DashboardPage() {
             activeTab={activeTab}
             onTabChange={(tab) => {
               setActiveTab(tab);
-              if (tab === "dpt" && students.length === 0) loadStudents();
+              if (tab === "dpt") loadStudents(debouncedSearch, currentSession?.id);
             }}
             attendanceCount={filteredAttendances.length}
             dptCount={totalDpt}
@@ -266,7 +279,7 @@ export default function DashboardPage() {
             onOpenImportModal={() => setShowImportModal(true)}
             onRefresh={() => {
               loadDashboardData(currentSession?.id);
-              if (activeTab === "dpt") loadStudents();
+              if (activeTab === "dpt") loadStudents(debouncedSearch, currentSession?.id);
             }}
             isRefreshing={refreshing || loadingStudents}
             audioMuted={muted}
@@ -282,7 +295,7 @@ export default function DashboardPage() {
             />
           ) : (
             <DptTable
-              students={filteredStudents}
+              students={students}
               attendedNims={attendedNims}
               currentSessionStatus={currentSession?.status}
               loading={loadingStudents}
@@ -296,7 +309,7 @@ export default function DashboardPage() {
       <ImportStudentsModal
         isOpen={showImportModal}
         onClose={() => setShowImportModal(false)}
-        onSuccess={(count) => { alert(`Berhasil import ${count} data mahasiswa!`); loadStudents(); loadDashboardData(currentSession?.id); }}
+        onSuccess={(count) => { alert(`Berhasil import ${count} data mahasiswa!`); loadStudents(debouncedSearch, currentSession?.id); loadDashboardData(currentSession?.id); }}
       />
       <CreateSessionModal
         isOpen={showNewSessionModal}

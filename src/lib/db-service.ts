@@ -1,31 +1,26 @@
 import crypto from "node:crypto";
 import {
-  collection,
-  doc,
-  getCountFromServer,
-  getDocs,
-  query,
-  setDoc,
-  where,
-  writeBatch,
-} from "firebase/firestore";
-import {
-  getDb,
   ensureSeeded,
-  COLLECTIONS,
-  attendanceDocId,
-  nowLocalSqlString,
-  getDocData,
-  removeDoc,
+  deleteRowById,
   isLockedSession,
-  type Student,
-  type Session,
-  type Attendance,
+  nowLocalSqlString,
+  selectAllRows,
+  COLLECTIONS,
   type Admin,
+  type Attendance,
+  type Session,
+  type Student,
 } from "./db";
+import { getSupabaseServerClient } from "./supabase";
 
 export interface AttendanceResult {
-  status: "success" | "already_attended" | "not_found" | "session_closed" | "error";
+  status:
+    | "success"
+    | "already_attended"
+    | "not_found"
+    | "not_eligible"
+    | "session_closed"
+    | "error";
   message: string;
   student?: {
     nim: string;
@@ -34,20 +29,22 @@ export interface AttendanceResult {
   attendance?: Attendance;
 }
 
-// ----------------- HELPERS -----------------
-
-/** Batas aman operasi per write batch Firestore (maksimum resmi 500). */
-const BATCH_LIMIT = 400;
-
 /** Cache singkat daftar mahasiswa untuk endpoint agregat (monitor/stats). */
 const STUDENT_LIST_TTL_MS = 15_000;
 
+/** PostgREST menerima banyak baris per request, tapi tetap dibatasi agar URL tidak kepanjangan. */
+const WRITE_CHUNK_SIZE = 500;
+
+const SCOPE_LABELS = {
+  tpb: "TPB (NIM 126)",
+  fs: "FS",
+  fti: "FTI",
+  ftik: "FTIK",
+} as const;
+
 let studentCache: { data: Student[]; expiresAt: number } | null = null;
 
-async function getAllDocuments<T>(collectionName: string): Promise<T[]> {
-  const snapshot = await getDocs(collection(getDb(), collectionName));
-  return snapshot.docs.map((entry) => entry.data() as T);
-}
+// ----------------- HELPERS -----------------
 
 function sortByNim<T extends { nim: string }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => a.nim.localeCompare(b.nim, "id"));
@@ -74,21 +71,31 @@ function sortAttendanceNewestFirst(rows: Attendance[]): Attendance[] {
   );
 }
 
-async function countAttendanceForSession(sessionId: string): Promise<number> {
-  const snapshot = await getCountFromServer(
-    query(
-      collection(getDb(), COLLECTIONS.attendance),
-      where("session_id", "==", sessionId)
-    )
-  );
-  return snapshot.data().count;
+/** `count(*)` dari Postgres dikembalikan PostgREST sebagai string. */
+function withTotalAttendance<T extends Session>(session: T): T & { total_attendance: number } {
+  return { ...session, total_attendance: Number(session.total_attendance ?? 0) };
 }
 
-async function withTotalAttendance<T extends Session>(
-  session: T
-): Promise<T & { total_attendance: number }> {
-  const total = await countAttendanceForSession(session.id);
-  return { ...session, total_attendance: total };
+async function countRows(table: string, eq?: Record<string, string>): Promise<number> {
+  const supabase = getSupabaseServerClient();
+  let query: any = supabase.from(table).select("id", { count: "exact", head: true });
+  if (eq) {
+    for (const [column, value] of Object.entries(eq)) {
+      query = query.eq(column, value);
+    }
+  }
+  const { count, error } = await query;
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+async function getAllStudents(): Promise<Student[]> {
+  return sortByNim(
+    await selectAllRows<Student>(COLLECTIONS.students, {
+      order: { column: "nim", ascending: true },
+      secondary: { column: "id", ascending: true },
+    })
+  );
 }
 
 async function getAllStudentsCached(): Promise<Student[]> {
@@ -96,7 +103,7 @@ async function getAllStudentsCached(): Promise<Student[]> {
   if (studentCache && studentCache.expiresAt > now) {
     return studentCache.data;
   }
-  const students = sortByNim(await getAllDocuments<Student>(COLLECTIONS.students));
+  const students = await getAllStudents();
   studentCache = { data: students, expiresAt: now + STUDENT_LIST_TTL_MS };
   return students;
 }
@@ -105,10 +112,29 @@ function invalidateStudentCache(): void {
   studentCache = null;
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "23505"
+  );
+}
+
+function chunk<T>(rows: T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < rows.length; i += size) {
+    result.push(rows.slice(i, i + size));
+  }
+  return result;
+}
+
+// ----------------- STUDENTS -----------------
+
 /** Daftar seluruh mahasiswa tanpa cache (untuk halaman data master). */
 export async function listAllStudents(): Promise<Student[]> {
   await ensureSeeded();
-  return sortByNim(await getAllDocuments<Student>(COLLECTIONS.students));
+  return getAllStudents();
 }
 
 /** Daftar mahasiswa dari cache singkat, dipakai perhitungan agregat monitor/dashboard. */
@@ -121,16 +147,90 @@ export async function listAllStudentsCached(): Promise<Student[]> {
 export async function findAdminByEmail(email: string): Promise<Admin | null> {
   await ensureSeeded();
   const target = email.trim().toLowerCase();
-  const admins = await getAllDocuments<Admin>(COLLECTIONS.admins);
-  return admins.find((admin) => admin.email.toLowerCase() === target) || null;
+  if (!target) return null;
+
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(COLLECTIONS.admins)
+    .select("*")
+    .eq("email", target)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as Admin) ?? null;
 }
 
 export async function findAdminById(id: string): Promise<Admin | null> {
   await ensureSeeded();
-  return getDocData<Admin>(COLLECTIONS.admins, id);
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(COLLECTIONS.admins)
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as Admin) ?? null;
 }
 
 // ----------------- STUDENTS -----------------
+
+/**
+ * Karakter yang dipakai PostgREST sebagai sintaks filter (`or`, `ilike`,
+ * wildcard) dibuang agar query pengguna tidak bisa merusak grammar filter.
+ */
+function sanitizeFilterValue(value: string): string {
+  return value.replace(/[\\%,.()"]/g, "").trim();
+}
+
+/**
+ * Pencarian + pagination di database. Hanya baris yang diminta yang dikirim
+ * ke server/browser — tidak pernah menarik seluruh data master 21.000+ baris.
+ */
+export async function queryStudents(
+  search?: string,
+  limit = 100,
+  offset = 0,
+  sessionId?: string
+): Promise<{ rows: Student[]; total: number }> {
+  await ensureSeeded();
+  const supabase = getSupabaseServerClient();
+  const needle = sanitizeFilterValue(search ?? "");
+
+  if (sessionId) {
+    const [rowsResult, countResult] = await Promise.all([
+      supabase.rpc("students_for_session", {
+        p_session_id: sessionId,
+        p_search: needle,
+        p_limit: Math.max(1, limit),
+        p_offset: Math.max(0, offset),
+      }),
+      supabase.rpc("students_for_session_count", {
+        p_session_id: sessionId,
+        p_search: needle,
+      }),
+    ]);
+    if (rowsResult.error) throw new Error(rowsResult.error.message);
+    if (countResult.error) throw new Error(countResult.error.message);
+    return {
+      rows: (rowsResult.data ?? []) as Student[],
+      total: Number(countResult.data ?? 0),
+    };
+  }
+
+  let query = supabase.from(COLLECTIONS.students).select("*", { count: "exact" });
+  if (needle) {
+    query = query.or(
+      `nim.ilike.%${needle}%,name.ilike.%${needle}%,prodi.ilike.%${needle}%,fakultas.ilike.%${needle}%`
+    );
+  }
+
+  const { data, count, error } = await query
+    .order("nim", { ascending: true })
+    .range(offset, offset + Math.max(1, limit) - 1);
+  if (error) throw new Error(error.message);
+
+  return { rows: (data ?? []) as Student[], total: count ?? 0 };
+}
+
 export async function listStudents(search?: string): Promise<Student[]> {
   await ensureSeeded();
   const students = await getAllStudentsCached();
@@ -140,7 +240,9 @@ export async function listStudents(search?: string): Promise<Student[]> {
     return students.filter(
       (student) =>
         student.nim.toLowerCase().includes(needle) ||
-        student.name.toLowerCase().includes(needle)
+        student.name.toLowerCase().includes(needle) ||
+        (student.prodi || "").toLowerCase().includes(needle) ||
+        (student.fakultas || "").toLowerCase().includes(needle)
     );
   }
 
@@ -152,17 +254,26 @@ export async function getStudentByNim(nim: string): Promise<Student | null> {
   const cleanNim = nim.trim();
   if (!cleanNim) return null;
 
-  // Query langsung pada field nim (1 dokumen dibaca), bukan seluruh koleksi.
-  const snapshot = await getDocs(
-    query(collection(getDb(), COLLECTIONS.students), where("nim", "==", cleanNim))
-  );
-  if (snapshot.empty) return null;
-  return snapshot.docs[0].data() as Student;
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(COLLECTIONS.students)
+    .select("*")
+    .eq("nim", cleanNim)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as Student) ?? null;
 }
 
 export async function getStudentById(id: string): Promise<Student | null> {
   await ensureSeeded();
-  return getDocData<Student>(COLLECTIONS.students, id);
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(COLLECTIONS.students)
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as Student) ?? null;
 }
 
 export async function createStudent(nim: string, name: string): Promise<Student> {
@@ -175,19 +286,21 @@ export async function createStudent(nim: string, name: string): Promise<Student>
     throw new Error(`Mahasiswa dengan NIM ${cleanNim} sudah terdaftar.`);
   }
 
-  const id = crypto.randomUUID();
-  const createdAt = nowLocalSqlString();
   const student: Student = {
-    id,
+    id: crypto.randomUUID(),
     nim: cleanNim,
     name: cleanName,
-    created_at: createdAt,
+    created_at: nowLocalSqlString(),
   };
 
-  await setDoc(
-    doc(getDb(), COLLECTIONS.students, id),
-    student as unknown as Record<string, unknown>
-  );
+  const supabase = getSupabaseServerClient();
+  const { error } = await supabase.from(COLLECTIONS.students).insert(student);
+  if (error) {
+    if (isUniqueViolation(error)) {
+      throw new Error(`Mahasiswa dengan NIM ${cleanNim} sudah terdaftar.`);
+    }
+    throw new Error(error.message);
+  }
   invalidateStudentCache();
 
   return student;
@@ -212,95 +325,41 @@ export async function updateStudent(
     throw new Error("Mahasiswa tidak ditemukan.");
   }
 
-  const updated: Student = {
-    ...current,
-    nim: cleanNim,
-    name: cleanName,
-  };
-
-  // ID dokumen presensi bersifat deterministik (`sessionId_nim`), jadi saat NIM
-  // berubah dokumen lama harus dipindahkan agar riwayat presensi tetap menempel.
-  if (current.nim !== cleanNim) {
-    await migrateAttendanceNim(current.nim, cleanNim);
-  }
-
-  await setDoc(
-    doc(getDb(), COLLECTIONS.students, id),
-    updated as unknown as Record<string, unknown>
-  );
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(COLLECTIONS.students)
+    .update({ nim: cleanNim, name: cleanName })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
   invalidateStudentCache();
 
-  return updated;
-}
-
-/**
- * Pindahkan seluruh dokumen presensi dari satu NIM ke NIM baru.
- * Dipakai saat admin mengubah NIM mahasiswa agar riwayat presensinya tidak hilang
- * dan tidak tertinggal dengan ID dokumen lama.
- */
-async function migrateAttendanceNim(oldNim: string, newNim: string): Promise<void> {
-  const snapshot = await getDocs(
-    query(collection(getDb(), COLLECTIONS.attendance), where("nim", "==", oldNim))
-  );
-  if (snapshot.empty) return;
-
-  const rows = snapshot.docs.map((entry) => entry.data() as Attendance);
-  const oldRefs = snapshot.docs.map((entry) => entry.ref);
-
-  for (let i = 0; i < rows.length; i += BATCH_LIMIT) {
-    const chunk = rows.slice(i, i + BATCH_LIMIT);
-    const batch = writeBatch(getDb());
-    chunk.forEach((row) => {
-      const newId = attendanceDocId(row.session_id, newNim);
-      batch.set(doc(getDb(), COLLECTIONS.attendance, newId), {
-        ...row,
-        id: newId,
-        nim: newNim,
-      });
-    });
-    await batch.commit();
-  }
-
-  for (let i = 0; i < oldRefs.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(getDb());
-    oldRefs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
-    await batch.commit();
-  }
+  return data as Student;
 }
 
 export async function deleteStudent(id: string): Promise<boolean> {
   await ensureSeeded();
-
-  // Ambil NIM lebih dulu supaya presensi milik mahasiswa ini bisa ikut dibersihkan.
-  const student = await getDocData<Student>(COLLECTIONS.students, id);
+  const student = await getStudentById(id);
   if (!student) return false;
 
-  // Cascade manual: hapus seluruh presensi mahasiswa ini di semua sesi,
-  // supaya tidak tersisa dokumen presensi "yatim" yang tetap terhitung di
-  // statistik kehadiran.
-  const attendanceSnapshot = await getDocs(
-    query(
-      collection(getDb(), COLLECTIONS.attendance),
-      where("nim", "==", student.nim)
-    )
-  );
-  const attendanceRefs = attendanceSnapshot.docs.map((entry) => entry.ref);
-
-  for (let i = 0; i < attendanceRefs.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(getDb());
-    attendanceRefs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
-    await batch.commit();
-  }
-
-  await removeDoc(COLLECTIONS.students, id);
+  // FK `attendance.nim -> students.nim` dengan ON DELETE CASCADE membersihkan
+  // seluruh presensi mahasiswa ini otomatis.
+  await deleteRowById(COLLECTIONS.students, id);
   invalidateStudentCache();
   return true;
 }
 
-export async function getStudentsCount(): Promise<number> {
+export async function getStudentsCount(sessionId?: string): Promise<number> {
   await ensureSeeded();
-  const snapshot = await getCountFromServer(collection(getDb(), COLLECTIONS.students));
-  return snapshot.data().count;
+  if (!sessionId) return countRows(COLLECTIONS.students);
+
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("eligible_student_count", {
+    p_session_id: sessionId,
+  });
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
 }
 
 export async function importStudents(
@@ -315,9 +374,9 @@ export async function importStudents(
   let updated = 0;
   const errors: { row: number; nim?: string; error: string }[] = [];
 
-  const existingStudents = await getAllDocuments<Student>(COLLECTIONS.students);
-  const idByNim = new Map(existingStudents.map((student) => [student.nim, student.id]));
-  const operations: { id: string; data: Record<string, unknown> }[] = [];
+  const existingStudents = await getAllStudents();
+  const existingByNim = new Map(existingStudents.map((student) => [student.nim, student]));
+  const operations: Record<string, unknown>[] = [];
   const createdAt = nowLocalSqlString();
 
   records.forEach((record, idx) => {
@@ -334,31 +393,36 @@ export async function importStudents(
       return;
     }
 
-    const existingId = idByNim.get(cleanNim);
-    if (existingId) {
-      operations.push({ id: existingId, data: { name: cleanName } });
+    const existing = existingByNim.get(cleanNim);
+    if (existing) {
       updated++;
+      operations.push({
+        id: existing.id,
+        nim: cleanNim,
+        name: cleanName,
+        created_at: existing.created_at,
+      });
       return;
     }
 
     const id = crypto.randomUUID();
-    idByNim.set(cleanNim, id);
-    operations.push({
+    existingByNim.set(cleanNim, {
       id,
-      data: { id, nim: cleanNim, name: cleanName, created_at: createdAt },
+      nim: cleanNim,
+      name: cleanName,
+      created_at: createdAt,
     });
+    operations.push({ id, nim: cleanNim, name: cleanName, created_at: createdAt });
     inserted++;
   });
 
   try {
-    for (let i = 0; i < operations.length; i += BATCH_LIMIT) {
-      const batch = writeBatch(getDb());
-      for (const operation of operations.slice(i, i + BATCH_LIMIT)) {
-        batch.set(doc(getDb(), COLLECTIONS.students, operation.id), operation.data, {
-          merge: true,
-        });
-      }
-      await batch.commit();
+    const supabase = getSupabaseServerClient();
+    for (const batch of chunk(operations, WRITE_CHUNK_SIZE)) {
+      const { error } = await supabase
+        .from(COLLECTIONS.students)
+        .upsert(batch, { onConflict: "nim" });
+      if (error) throw new Error(error.message);
     }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Gagal menyimpan data import.";
@@ -372,19 +436,25 @@ export async function importStudents(
 // ----------------- SESSIONS -----------------
 export async function listSessions(): Promise<Session[]> {
   await ensureSeeded();
-  const sessions = sortSessionsNewestFirst(
-    await getAllDocuments<Session>(COLLECTIONS.sessions)
-  );
-  return Promise.all(sessions.map((session) => withTotalAttendance(session)));
+  const sessions = await selectAllRows<Session>(COLLECTIONS.sessionsWithCounts, {
+    order: { column: "created_at", ascending: false },
+    secondary: { column: "id", ascending: false },
+  });
+  return sortSessionsNewestFirst(sessions.map(withTotalAttendance));
 }
 
 export async function getSessionById(
   id: string
 ): Promise<(Session & { total_attendance: number }) | null> {
   await ensureSeeded();
-  const session = await getDocData<Session>(COLLECTIONS.sessions, id);
-  if (!session) return null;
-  return withTotalAttendance(session);
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(COLLECTIONS.sessionsWithCounts)
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? withTotalAttendance(data as Session) : null;
 }
 
 export async function createSession(data: {
@@ -393,22 +463,22 @@ export async function createSession(data: {
   note?: string;
 }): Promise<Session> {
   await ensureSeeded();
-  const id = crypto.randomUUID();
-  const session = {
-    id,
-    title: data.title.trim(),
-    date: data.date.trim(),
-    note: data.note?.trim() || null,
-    status: "active" as const,
-    created_at: nowLocalSqlString(),
-  };
+  const supabase = getSupabaseServerClient();
+  const { data: created, error } = await supabase
+    .from(COLLECTIONS.sessions)
+    .insert({
+      id: crypto.randomUUID(),
+      title: data.title.trim(),
+      date: data.date.trim(),
+      note: data.note?.trim() || null,
+      status: "active",
+      created_at: nowLocalSqlString(),
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
 
-  await setDoc(
-    doc(getDb(), COLLECTIONS.sessions, id),
-    session as unknown as Record<string, unknown>
-  );
-
-  return { ...session, total_attendance: 0 };
+  return { ...(created as Session), total_attendance: 0 };
 }
 
 export async function updateSessionStatus(
@@ -421,14 +491,15 @@ export async function updateSessionStatus(
     throw new Error("Sesi tidak ditemukan.");
   }
 
-  const { total_attendance: _ignored, ...session } = current;
-  const updated = { ...session, status };
-  await setDoc(
-    doc(getDb(), COLLECTIONS.sessions, id),
-    updated as unknown as Record<string, unknown>
-  );
-
-  return updated;
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(COLLECTIONS.sessions)
+    .update({ status })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return data as Session;
 }
 
 export async function updateSession(
@@ -441,52 +512,69 @@ export async function updateSession(
     throw new Error("Sesi tidak ditemukan.");
   }
 
-  const updated = {
-    id,
-    title: data.title !== undefined ? data.title.trim() : current.title,
-    date: data.date !== undefined ? data.date.trim() : current.date,
-    note: data.note !== undefined ? data.note.trim() || null : current.note,
-    status: data.status !== undefined ? data.status : current.status,
-    created_at: current.created_at,
-    locked: current.locked ?? false,
-    sort_order: current.sort_order,
-  };
-
-  await setDoc(
-    doc(getDb(), COLLECTIONS.sessions, id),
-    updated as unknown as Record<string, unknown>
-  );
-
-  return updated;
+  const supabase = getSupabaseServerClient();
+  const { data: updated, error } = await supabase
+    .from(COLLECTIONS.sessions)
+    .update({
+      title: data.title !== undefined ? data.title.trim() : current.title,
+      date: data.date !== undefined ? data.date.trim() : current.date,
+      note: data.note !== undefined ? data.note.trim() || null : current.note,
+      status: data.status !== undefined ? data.status : current.status,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return updated as Session;
 }
 
 export async function deleteSession(id: string): Promise<boolean> {
   await ensureSeeded();
-
-  const existing = await getDocData<Session>(COLLECTIONS.sessions, id);
+  const existing = await getSessionById(id);
   if (existing && isLockedSession(existing)) {
     throw new Error(
       "Sesi ini adalah sesi tetap dan tidak dapat dihapus. Tutup sesi bila sudah selesai."
     );
   }
 
-  // Cascade manual: hapus seluruh presensi milik sesi ini (setara ON DELETE CASCADE).
-  const attendanceSnapshot = await getDocs(
-    query(
-      collection(getDb(), COLLECTIONS.attendance),
-      where("session_id", "==", id)
-    )
-  );
-  const attendanceRefs = attendanceSnapshot.docs.map((entry) => entry.ref);
-
-  for (let i = 0; i < attendanceRefs.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(getDb());
-    attendanceRefs.slice(i, i + BATCH_LIMIT).forEach((ref) => batch.delete(ref));
-    await batch.commit();
-  }
-
-  await removeDoc(COLLECTIONS.sessions, id);
+  // FK `attendance.session_id -> sessions.id` dengan ON DELETE CASCADE.
+  await deleteRowById(COLLECTIONS.sessions, id);
   return true;
+}
+
+// ----------------- STATISTIK (dihitung di Postgres) -----------------
+
+/** Rekap per angkatan langsung dari SQL — tanpa menarik data master ke Node. */
+export async function getAngkatanStats(
+  sessionId: string
+): Promise<{ year: string; total: number; hadir: number }[]> {
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("angkatan_stats", {
+    p_session_id: sessionId,
+  });
+  if (error) throw new Error(error.message);
+
+  return ((data ?? []) as { year: string; total: string | number; hadir: string | number }[]).map(
+    (row) => ({
+      year: row.year,
+      total: Number(row.total),
+      hadir: Number(row.hadir),
+    })
+  );
+}
+
+/** Mahasiswa belum presensi, diambil langsung dari RPC dengan batas. */
+export async function getPendingStudents(
+  sessionId: string,
+  limit = 4
+): Promise<Student[]> {
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("pending_students", {
+    p_session_id: sessionId,
+    p_limit: limit,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Student[];
 }
 
 // ----------------- ATTENDANCE -----------------
@@ -494,15 +582,26 @@ export async function listAttendanceBySession(
   sessionId: string
 ): Promise<Attendance[]> {
   await ensureSeeded();
-  const snapshot = await getDocs(
-    query(
-      collection(getDb(), COLLECTIONS.attendance),
-      where("session_id", "==", sessionId)
-    )
-  );
-  return sortAttendanceNewestFirst(
-    snapshot.docs.map((entry) => entry.data() as Attendance)
-  );
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("attendance_for_session", {
+    p_session_id: sessionId,
+  });
+  if (error) throw new Error(error.message);
+  return sortAttendanceNewestFirst((data ?? []) as Attendance[]);
+}
+
+export async function listRecentAttendance(
+  sessionId: string,
+  limit = 10
+): Promise<Attendance[]> {
+  await ensureSeeded();
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("recent_attendance_for_session", {
+    p_session_id: sessionId,
+    p_limit: limit,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Attendance[];
 }
 
 export async function recordAttendance(
@@ -535,11 +634,36 @@ export async function recordAttendance(
     };
   }
 
-  // 1. Lookup student
+  const supabase = getSupabaseServerClient();
+  const scopeLocked = isLockedSession(session);
+  let scopeLabel: string | null = null;
+
+  if (scopeLocked) {
+    const { data: scope, error: scopeError } = await supabase.rpc("session_scope", {
+      p_session_id: sessionId,
+    });
+    if (scopeError) throw new Error(scopeError.message);
+
+    if (scope && scope !== "all") {
+      scopeLabel = SCOPE_LABELS[scope as keyof typeof SCOPE_LABELS] || scope;
+      const { data: eligible, error: eligibilityError } = await supabase.rpc(
+        "is_student_eligible",
+        { p_session_id: sessionId, p_nim: cleanNim }
+      );
+      if (eligibilityError) throw new Error(eligibilityError.message);
+
+      if (!eligible) {
+        return {
+          status: "not_eligible",
+          message: `NIM ${cleanNim} tidak termasuk peserta ${scopeLabel} pada sesi ini.`,
+        };
+      }
+    }
+  }
+
   let student = await getStudentByNim(cleanNim);
 
-  // Bila belum terdaftar tetapi admin mengirimkan nama, daftarkan cepat.
-  if (!student && allowAutoRegisterName && allowAutoRegisterName.trim()) {
+  if (!student && !scopeLocked && allowAutoRegisterName && allowAutoRegisterName.trim()) {
     try {
       student = await createStudent(cleanNim, allowAutoRegisterName.trim());
     } catch {
@@ -554,36 +678,87 @@ export async function recordAttendance(
     };
   }
 
-  // 2. Cek presensi ganda lewat ID dokumen deterministik (session_id + nim).
-  const attendanceId = attendanceDocId(sessionId, cleanNim);
-  const existingAtt = await getDocData<Attendance>(COLLECTIONS.attendance, attendanceId);
+  const studentMeta = {
+    prodi: student.prodi ?? null,
+    angkatan: student.angkatan ?? null,
+    fakultas: student.fakultas ?? null,
+  };
+
+  const { data: existingAtt, error: readError } = await supabase
+    .from(COLLECTIONS.attendance)
+    .select("*")
+    .eq("session_id", sessionId)
+    .eq("nim", cleanNim)
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
 
   if (existingAtt) {
+    const base = existingAtt as Attendance;
+    const attendance = {
+      ...base,
+      prodi: base.prodi || studentMeta.prodi,
+      angkatan: base.angkatan || studentMeta.angkatan,
+      fakultas: base.fakultas || studentMeta.fakultas,
+    };
     return {
       status: "already_attended",
-      message: `Mahasiswa ${existingAtt.name} (${existingAtt.nim}) sudah presensi sebelumnya.`,
+      message: `Mahasiswa ${attendance.name} (${attendance.nim}) sudah presensi sebelumnya.`,
       student: {
         nim: student.nim,
         name: student.name,
       },
-      attendance: existingAtt,
+      attendance,
     };
   }
 
-  // 3. Simpan presensi baru
-  const created: Attendance = {
-    id: attendanceId,
-    session_id: sessionId,
-    nim: student.nim,
-    name: student.name,
-    scanned_at: nowLocalSqlString(),
+  const { data: created, error } = await supabase
+    .from(COLLECTIONS.attendance)
+    .insert({
+      session_id: sessionId,
+      nim: student.nim,
+      name: student.name,
+      scanned_at: nowLocalSqlString(),
+      prodi: student.prodi ?? null,
+      angkatan: student.angkatan ?? null,
+    })
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    // Constraint `unique (session_id, nim)` mengantisipasi dua scan bersamaan.
+    if (isUniqueViolation(error)) {
+      const { data: raced } = await supabase
+        .from(COLLECTIONS.attendance)
+        .select("*")
+        .eq("session_id", sessionId)
+        .eq("nim", cleanNim)
+        .maybeSingle();
+      const base = raced as Attendance | null;
+      const attendance = base
+        ? {
+            ...base,
+            prodi: base.prodi || studentMeta.prodi,
+            angkatan: base.angkatan || studentMeta.angkatan,
+            fakultas: base.fakultas || studentMeta.fakultas,
+          }
+        : undefined;
+      return {
+        status: "already_attended",
+        message: `Mahasiswa ${student.name} (${student.nim}) sudah presensi sebelumnya.`,
+        student: { nim: student.nim, name: student.name },
+        attendance,
+      };
+    }
+    throw new Error(error.message);
+  }
+
+  const base = created as Attendance;
+  const attendance = {
+    ...base,
+    prodi: base.prodi || studentMeta.prodi,
+    angkatan: base.angkatan || studentMeta.angkatan,
+    fakultas: base.fakultas || studentMeta.fakultas,
   };
-
-  await setDoc(
-    doc(getDb(), COLLECTIONS.attendance, attendanceId),
-    created as unknown as Record<string, unknown>
-  );
-
   return {
     status: "success",
     message: `Berhasil mencatat presensi: ${student.name} (${student.nim})`,
@@ -591,18 +766,23 @@ export async function recordAttendance(
       nim: student.nim,
       name: student.name,
     },
-    attendance: created,
+    attendance,
   };
 }
 
 export async function deleteAttendance(sessionId: string, nim: string): Promise<boolean> {
   await ensureSeeded();
-  await removeDoc(COLLECTIONS.attendance, attendanceDocId(sessionId, nim));
+  const supabase = getSupabaseServerClient();
+  const { error } = await supabase
+    .from(COLLECTIONS.attendance)
+    .delete()
+    .eq("session_id", sessionId)
+    .eq("nim", nim);
+  if (error) throw new Error(error.message);
   return true;
 }
 
 // Parsing NIM dipakai bersama oleh client dan server. Didefinisikan sekali di
 // `nim-utils.ts` lalu di-re-export di sini agar tidak ada dua implementasi
-// yang bisa berbeda hasilnya (dulu client menampilkan "-" untuk NIM 22xxxxxx
-// sementara server menghitungnya "2022").
+// yang bisa berbeda hasilnya.
 export { getProdiFromNim, getAngkatanFromNim } from "./nim-utils";

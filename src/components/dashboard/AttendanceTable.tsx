@@ -21,6 +21,9 @@ export interface AttendanceItem {
   nim: string;
   name: string;
   scanned_at: string;
+  prodi?: string | null;
+  angkatan?: string | null;
+  fakultas?: string | null;
 }
 
 export interface AttendanceTableProps {
@@ -105,11 +108,11 @@ export function AttendanceTable({
                     {att.name}
                   </TableCell>
                   <TableCell className="text-stone-600 text-xs">
-                    {getProdiFromNim(att.nim)}
+                    {att.prodi || getProdiFromNim(att.nim)}
                   </TableCell>
                   <TableCell className="text-stone-600">
                     <span className="px-2.5 py-0.5 rounded-md bg-white/45 border border-white/60 font-semibold text-xs text-stone-700">
-                      {getAngkatanFromNim(att.nim)}
+                      {att.angkatan || getAngkatanFromNim(att.nim)}
                     </span>
                   </TableCell>
                   <TableCell className="font-mono text-xs tabular-nums text-stone-500">

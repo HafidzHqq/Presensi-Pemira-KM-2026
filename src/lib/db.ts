@@ -1,21 +1,19 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  deleteDoc,
-  type Firestore,
-} from "firebase/firestore";
-import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { getDbInstance } from "./firebase";
+import { getSupabaseServerClient } from "./supabase";
 
 export interface Student {
   id: string;
   nim: string;
   name: string;
   created_at: string;
+  /** Kolom data master (opsional). */
+  email?: string | null;
+  prodi?: string | null;
+  fakultas?: string | null;
+  jenjang?: string | null;
+  status_pemeriksaan?: string | null;
+  /** Generated column di Postgres — turunan dari `getAngkatanFromNim()`. */
+  angkatan?: string;
 }
 
 export interface Session {
@@ -29,7 +27,7 @@ export interface Session {
   /** Sesi bawaan sistem: tidak bisa dihapus, hanya bisa ditutup/dibuka. */
   locked?: boolean;
   /** Urutan tampil untuk sesi terkunci (kecil di atas). */
-  sort_order?: number;
+  sort_order?: number | null;
 }
 
 export interface Attendance {
@@ -38,6 +36,10 @@ export interface Attendance {
   nim: string;
   name: string;
   scanned_at: string;
+  /** Diisi dari data master mahasiswa saat dibaca, bukan kolom tabel attendance. */
+  prodi?: string | null;
+  angkatan?: string | null;
+  fakultas?: string | null;
 }
 
 export interface Admin {
@@ -89,24 +91,105 @@ export const LOCKED_SESSION_IDS: ReadonlySet<string> = new Set(
 );
 
 /** True bila sesi tidak boleh dihapus (sesi tetap bawaan sistem). */
-export function isLockedSession(session: { id: string; locked?: boolean }): boolean {
+export function isLockedSession(session: { id: string; locked?: boolean | null }): boolean {
   return session.locked === true || LOCKED_SESSION_IDS.has(session.id);
 }
 
-/** Nama koleksi Cloud Firestore. */
+/**
+ * Nama tabel Postgres. Dipertahankan sebagai konstanta supaya pemakaiannya
+ * di seluruh `db-service.ts` tetap terbaca dan mudah diaudit.
+ */
 export const COLLECTIONS = {
   admins: "admins",
   students: "students",
   sessions: "sessions",
   attendance: "attendance",
+  sessionsWithCounts: "sessions_with_counts",
 } as const;
 
 /**
- * ID dokumen attendance bersifat deterministik supaya kombinasi
- * (session_id, nim) tetap unik seperti UNIQUE(session_id, nim) di SQLite.
+ * PostgREST membatasi jumlah baris per request. Data master berisi puluhan
+ * ribu mahasiswa, jadi setiap pembacaan daftar harus dipaginasi — kalau tidak,
+ * hanya 1000 baris pertama yang terbaca.
  */
-export function attendanceDocId(sessionId: string, nim: string): string {
-  return `${sessionId}_${nim.trim()}`;
+export const PAGE_SIZE = 1000;
+
+export interface SelectOptions {
+  columns?: string;
+  /** Filter kesetaraan sederhana. */
+  eq?: Record<string, string>;
+  /** Urutan utama; `secondary` membuat paginasi tetap stabil. */
+  order?: { column: string; ascending?: boolean };
+  secondary?: { column: string; ascending?: boolean };
+  /** Batasi jumlah baris (satu request, tanpa paginasi). */
+  limit?: number;
+}
+
+/** Ambil seluruh baris dari sebuah tabel/view, dipaginasi otomatis. */
+export async function selectAllRows<T>(
+  table: string,
+  options: SelectOptions = {}
+): Promise<T[]> {
+  const supabase = getSupabaseServerClient();
+  const columns = options.columns ?? "*";
+
+  const applyFilters = <Q>(query: Q): Q => {
+    let result = query as any;
+    if (options.eq) {
+      for (const [key, value] of Object.entries(options.eq)) {
+        result = result.eq(key, value);
+      }
+    }
+    if (options.order) {
+      result = result.order(options.order.column, {
+        ascending: options.order.ascending ?? false,
+      });
+    }
+    return result as Q;
+  };
+
+  // Mode terbatas: cukup satu request.
+  if (options.limit !== undefined) {
+    const query = applyFilters(supabase.from(table).select(columns));
+    const { data, error } = await query.limit(options.limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as T[];
+  }
+
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const query = applyFilters(supabase.from(table).select(columns))
+      .order(options.secondary?.column ?? "id", {
+        ascending: options.secondary?.ascending ?? false,
+      });
+    const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+
+  return rows;
+}
+
+/** Ambil satu baris berdasarkan primary key, `null` bila tidak ditemukan. */
+export async function getRowById<T>(table: string, id: string): Promise<T | null> {
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from(table)
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as T) ?? null;
+}
+
+/** Hapus satu baris berdasarkan primary key. */
+export async function deleteRowById(table: string, id: string): Promise<void> {
+  const supabase = getSupabaseServerClient();
+  const { error } = await supabase.from(table).delete().eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
 function pad(value: number): string {
@@ -129,14 +212,9 @@ export function todayLocalDateString(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Instance Cloud Firestore (Web SDK) yang dipakai seluruh API route. */
-export function getDb(): Firestore {
-  return getDbInstance();
-}
-
 let seedPromise: Promise<void> | null = null;
 
-/** Seed awal hanya sekali per proses, dan hanya bila koleksi masih kosong. */
+/** Seed awal hanya sekali per proses, dan hanya bila tabel masih kosong. */
 export function ensureSeeded(): Promise<void> {
   if (!seedPromise) {
     seedPromise = seedInitialData().catch((error) => {
@@ -148,44 +226,34 @@ export function ensureSeeded(): Promise<void> {
   return seedPromise;
 }
 
-async function isCollectionEmpty(name: string): Promise<boolean> {
-  const snapshot = await getDocs(collection(getDb(), name));
-  return snapshot.empty;
-}
-
-/** Ambil satu dokumen, `null` bila tidak ditemukan. */
-export async function getDocData<T>(collectionName: string, id: string): Promise<T | null> {
-  const snapshot = await getDoc(doc(getDb(), collectionName, id));
-  return snapshot.exists() ? (snapshot.data() as T) : null;
-}
-
-export async function setDocData(
-  collectionName: string,
-  id: string,
-  data: Record<string, unknown>
-): Promise<void> {
-  await setDoc(doc(getDb(), collectionName, id), data);
-}
-
-export async function removeDoc(collectionName: string, id: string): Promise<void> {
-  await deleteDoc(doc(getDb(), collectionName, id));
+async function isTableEmpty(table: string): Promise<boolean> {
+  const supabase = getSupabaseServerClient();
+  const { count, error } = await supabase
+    .from(table)
+    .select("id", { count: "exact", head: true });
+  if (error) throw new Error(error.message);
+  return (count ?? 0) === 0;
 }
 
 /**
  * Pastikan 4 sesi tetap selalu ada dan bertanda `locked`.
- * Aman dipanggil berulang — hanya menulis bila dokumen belum ada / belum terkunci.
+ * Aman dipanggil berulang — hanya menulis bila baris belum ada / belum sesuai.
  */
 async function ensureLockedSessions(): Promise<void> {
-  const db = getDb();
+  const supabase = getSupabaseServerClient();
   const now = nowLocalSqlString();
   const today = todayLocalDateString();
 
   for (const fixed of LOCKED_SESSIONS) {
-    const ref = doc(db, COLLECTIONS.sessions, fixed.id);
-    const snapshot = await getDoc(ref);
+    const { data, error: readError } = await supabase
+      .from(COLLECTIONS.sessions)
+      .select("id, locked, sort_order")
+      .eq("id", fixed.id)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
 
-    if (!snapshot.exists()) {
-      await setDoc(ref, {
+    if (!data) {
+      const { error } = await supabase.from(COLLECTIONS.sessions).insert({
         id: fixed.id,
         title: fixed.title,
         date: today,
@@ -195,65 +263,36 @@ async function ensureLockedSessions(): Promise<void> {
         locked: true,
         sort_order: fixed.sort_order,
       });
+      if (error) throw new Error(error.message);
       continue;
     }
 
-    const data = snapshot.data() as Record<string, unknown>;
     if (data.locked !== true || data.sort_order !== fixed.sort_order) {
-      await setDoc(
-        ref,
-        { ...data, locked: true, sort_order: fixed.sort_order },
-        { merge: true }
-      );
+      const { error } = await supabase
+        .from(COLLECTIONS.sessions)
+        .update({ locked: true, sort_order: fixed.sort_order })
+        .eq("id", fixed.id);
+      if (error) throw new Error(error.message);
     }
   }
 }
 
 async function seedInitialData(): Promise<void> {
-  const db = getDb();
+  const supabase = getSupabaseServerClient();
 
-  if (await isCollectionEmpty(COLLECTIONS.admins)) {
-    const id = crypto.randomUUID();
-    await setDoc(doc(db, COLLECTIONS.admins, id), {
-      id,
+  if (await isTableEmpty(COLLECTIONS.admins)) {
+    const { error } = await supabase.from(COLLECTIONS.admins).insert({
       email: "admin@presensi.ac.id",
       password_hash: bcrypt.hashSync("admin123", 10),
       name: "Administrator Utama",
       created_at: nowLocalSqlString(),
     });
+    if (error) throw new Error(error.message);
   }
 
-  if (await isCollectionEmpty(COLLECTIONS.students)) {
-    const initialStudents = [
-      { nim: "220101001", name: "Ahmad Rizky Pratama" },
-      { nim: "220101002", name: "Bunga Citra Lestari" },
-      { nim: "220101003", name: "Candra Wijaya" },
-      { nim: "220101004", name: "Dewi Sartika Putri" },
-      { nim: "220101005", name: "Eko Prasetyo Nugroho" },
-      { nim: "220101006", name: "Fajar Maulana" },
-      { nim: "220101007", name: "Gita Gutawa Nurhaliza" },
-      { nim: "220101008", name: "Hafidz Nur Syamsi" },
-      { nim: "220101009", name: "Indah Permatasari" },
-      { nim: "220101010", name: "Joko Supriyanto" },
-      { nim: "220101011", name: "Kirana Anindya" },
-      { nim: "220101012", name: "Lukman Hakim" },
-      { nim: "220101013", name: "Maya Safitri" },
-      { nim: "220101014", name: "Nanda Kurniawan" },
-      { nim: "220101015", name: "Olivia Rahmadhani" },
-    ];
+  // Data mahasiswa tidak di-seed lagi: sumber resminya adalah data master yang
+  // diimpor lewat `npm run db:import`.
 
-    const now = nowLocalSqlString();
-    for (const student of initialStudents) {
-      const id = crypto.randomUUID();
-      await setDoc(doc(db, COLLECTIONS.students, id), {
-        id,
-        nim: student.nim,
-        name: student.name,
-        created_at: now,
-      });
-    }
-  }
-
-  // Sesi tetap: selalu dipastikan ada, walau koleksi sesi sudah berisi data lain.
+  // Sesi tetap: selalu dipastikan ada, walau tabel sesi sudah berisi data lain.
   await ensureLockedSessions();
 }

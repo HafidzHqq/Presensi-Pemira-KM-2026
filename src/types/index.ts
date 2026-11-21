@@ -3,6 +3,12 @@ export interface Student {
   nim: string;
   name: string;
   created_at: string;
+  email?: string | null;
+  prodi?: string | null;
+  fakultas?: string | null;
+  jenjang?: string | null;
+  status_pemeriksaan?: string | null;
+  angkatan?: string;
 }
 
 export interface Session {
@@ -24,6 +30,9 @@ export interface Attendance {
   nim: string;
   name: string;
   scanned_at: string;
+  prodi?: string | null;
+  angkatan?: string | null;
+  fakultas?: string | null;
 }
 
 export interface AdminUser {
@@ -36,6 +45,7 @@ export type AttendanceScanStatus =
   | "success"
   | "already_attended"
   | "not_found"
+  | "not_eligible"
   | "session_closed"
   | "error";
 

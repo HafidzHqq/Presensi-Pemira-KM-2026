@@ -156,6 +156,15 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
           message: data.message || "NIM belum terdaftar di basis data mahasiswa.",
           timestamp: nowFormatted,
         });
+      } else if (data.status === "not_eligible") {
+        playError();
+        setScanResult({
+          type: "not_found",
+          title: "Mahasiswa Tidak Termasuk DPT Sesi Ini",
+          nim,
+          message: data.message || "NIM ini tidak termasuk peserta sesi terkunci tersebut.",
+          timestamp: nowFormatted,
+        });
       } else {
         playError();
         setScanResult({

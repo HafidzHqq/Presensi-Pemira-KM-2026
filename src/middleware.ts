@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
+import { updateSupabaseSession } from "@/utils/supabase/middleware";
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || "presensi-mahasiswa-itera-super-secure-jwt-key-2026"
@@ -18,6 +19,16 @@ const STATIC_ASSET_RE =
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Segarkan sesi Supabase Auth bila ada; cookie hasil refresh ikut dikirim
+  // pada response akhir apa pun (next/redirect/json).
+  const { cookiesToSet } = await updateSupabaseSession(request);
+  const withSession = (response: NextResponse) => {
+    cookiesToSet.forEach(({ name, value, options }) =>
+      response.cookies.set(name, value, options)
+    );
+    return response;
+  };
+
   // Allow static files, api auth, public image, and public monitor screen
   if (
     pathname.startsWith("/_next") ||
@@ -27,7 +38,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/favicon.ico") ||
     STATIC_ASSET_RE.test(pathname)
   ) {
-    return NextResponse.next();
+    return withSession(NextResponse.next());
   }
 
   const token = request.cookies.get(COOKIE_NAME)?.value;
@@ -45,30 +56,32 @@ export async function middleware(request: NextRequest) {
   // If user is on /login
   if (pathname === "/login") {
     if (isAuthenticated) {
-      return NextResponse.redirect(new URL("/", request.url));
+      return withSession(NextResponse.redirect(new URL("/", request.url)));
     }
-    return NextResponse.next();
+    return withSession(NextResponse.next());
   }
 
   // For protected API endpoints
   if (pathname.startsWith("/api/")) {
     if (!isAuthenticated) {
-      return NextResponse.json(
-        { error: "Akses ditolak. Sesi autentikasi tidak valid." },
-        { status: 401 }
+      return withSession(
+        NextResponse.json(
+          { error: "Akses ditolak. Sesi autentikasi tidak valid." },
+          { status: 401 }
+        )
       );
     }
-    return NextResponse.next();
+    return withSession(NextResponse.next());
   }
 
   // For all other pages (protected by default)
   if (!isAuthenticated) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("from", pathname);
-    return NextResponse.redirect(loginUrl);
+    return withSession(NextResponse.redirect(loginUrl));
   }
 
-  return NextResponse.next();
+  return withSession(NextResponse.next());
 }
 
 export const config = {
