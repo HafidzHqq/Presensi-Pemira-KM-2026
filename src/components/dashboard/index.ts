@@ -5,3 +5,4 @@ export * from "./DptTable";
 export * from "./AttendanceTable";
 export * from "./ImportStudentsModal";
 export * from "./CreateSessionModal";
+export * from "./ImportAttendanceModal";

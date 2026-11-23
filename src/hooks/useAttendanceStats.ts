@@ -6,10 +6,12 @@ import { MonitorStats, AngkatanStat, RecentAttendee, Session } from "@/types";
 export interface UseAttendanceStatsOptions {
   sessionId?: string;
   intervalMs?: number;
+  /** false = belum mulai polling (mis. sesi terpilih belum diketahui). */
+  enabled?: boolean;
 }
 
 export function useAttendanceStats(options: UseAttendanceStatsOptions = {}) {
-  const { sessionId = "", intervalMs = 2500 } = options;
+  const { sessionId = "", intervalMs = 2500, enabled = true } = options;
 
   const [stats, setStats] = useState<MonitorStats>({
     totalHadir: 0,
@@ -72,13 +74,16 @@ export function useAttendanceStats(options: UseAttendanceStatsOptions = {}) {
 
   useEffect(() => {
     isMountedRef.current = true;
+    // Ganti sesi: jangan anggap selisih angka sebagai "peserta baru".
+    prevHadirRef.current = 0;
+    if (!enabled) return;
     fetchData();
     const timer = setInterval(fetchData, intervalMs);
     return () => {
       isMountedRef.current = false;
       clearInterval(timer);
     };
-  }, [fetchData, intervalMs]);
+  }, [fetchData, intervalMs, enabled]);
 
   return {
     stats,

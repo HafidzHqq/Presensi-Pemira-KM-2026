@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminUser } from "@/types";
+import { getSelectedSessionId, subscribeSelectedSession } from "@/lib/selected-session";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -39,6 +40,17 @@ export default function Navbar() {
       })
       .catch(() => {});
   }, [isLoginPage, isMonitorPage]);
+
+  // Link monitor membawa sesi yang sedang dipilih di dasbor.
+  const [selectedSessionId, setSelectedSessionIdState] = useState("");
+  useEffect(() => {
+    if (isLoginPage || isMonitorPage) return;
+    setSelectedSessionIdState(getSelectedSessionId());
+    return subscribeSelectedSession(setSelectedSessionIdState);
+  }, [isLoginPage, isMonitorPage]);
+  const monitorHref = selectedSessionId
+    ? `/monitor?sessionId=${encodeURIComponent(selectedSessionId)}`
+    : "/monitor";
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -124,7 +136,7 @@ export default function Navbar() {
       <div className="flex items-center gap-6">
         {/* Tombol Tayangkan ke Monitor */}
         <Link
-          href="/monitor"
+          href={monitorHref}
           target="_blank"
           rel="noopener noreferrer"
           className="hidden lg:flex items-center gap-2 bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-3.5 py-1.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none text-sm font-semibold rounded-md"
@@ -193,7 +205,7 @@ export default function Navbar() {
           ))}
 
           <Link
-            href="/monitor"
+            href={monitorHref}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] px-3.5 py-2 flex items-center justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-y-1 active:translate-x-1 active:shadow-none text-sm font-semibold mt-1 rounded-md"

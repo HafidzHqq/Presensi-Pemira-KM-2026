@@ -4,14 +4,34 @@ import Image from "next/image";
 import { useEffect, useState, useRef } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { useAttendanceStats } from "@/hooks/useAttendanceStats";
+import { getSelectedSessionId, subscribeSelectedSession } from "@/lib/selected-session";
 
 export default function MonitorPage() {
+  // Sesi yang ditayangkan: awalnya dari `?sessionId=` di URL (atau sesi
+  // terakhir dipilih di dasbor), lalu ikut berganti setiap kali panitia
+  // memilih sesi lain di dasbor pada browser yang sama.
+  const [sessionId, setSessionId] = useState<string>("");
+  const [sessionReady, setSessionReady] = useState<boolean>(false);
+
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("sessionId");
+    setSessionId(fromUrl || getSelectedSessionId());
+    setSessionReady(true);
+    return subscribeSelectedSession((id) => {
+      if (!id) return;
+      setSessionId(id);
+      const url = new URL(window.location.href);
+      url.searchParams.set("sessionId", id);
+      window.history.replaceState(null, "", url);
+    });
+  }, []);
+
   const {
     stats,
     session,
     isReconnecting,
     hasNewAttendee,
-  } = useAttendanceStats({ intervalMs: 2500 });
+  } = useAttendanceStats({ sessionId, intervalMs: 2500, enabled: sessionReady });
 
   const [currentTime, setCurrentTime] = useState<string>("");
   const [currentDate, setCurrentDate] = useState<string>("");

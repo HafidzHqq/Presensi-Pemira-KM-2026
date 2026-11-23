@@ -770,6 +770,132 @@ export async function recordAttendance(
   };
 }
 
+export interface ImportAttendanceResult {
+  inserted: number;
+  alreadyAttended: number;
+  notFound: string[];
+  notEligible: string[];
+  invalid: number;
+}
+
+/** Aturan sama dengan SQL `eligible_students()` di migrasi 0003. */
+function isEligibleForScope(scope: string, student: Student): boolean {
+  const isTpb = student.nim.startsWith("126");
+  switch (scope) {
+    case "tpb":
+      return isTpb;
+    case "fs":
+      return !isTpb && student.fakultas === "FAKULTAS SAINS";
+    case "fti":
+      return !isTpb && student.fakultas === "FAKULTAS TEKNOLOGI INDUSTRI";
+    case "ftik":
+      return !isTpb && student.fakultas === "FAKULTAS TEKNOLOGI INFRASTRUKTUR DAN KEWILAYAHAN";
+    default:
+      return true;
+  }
+}
+
+/**
+ * Catat kehadiran massal (mis. dari file Excel) untuk satu sesi.
+ * NIM yang tidak ada di data master / tidak sesuai cakupan sesi dilewati,
+ * NIM yang sudah hadir tidak ditimpa.
+ */
+export async function importAttendance(
+  sessionId: string,
+  rawNims: string[]
+): Promise<ImportAttendanceResult> {
+  await ensureSeeded();
+  const session = await getSessionById(sessionId);
+  if (!session) throw new Error("Sesi presensi tidak ditemukan.");
+  if (session.status === "closed") {
+    throw new Error("Sesi presensi ini sudah ditutup. Buka kembali sesi untuk mengimpor kehadiran.");
+  }
+
+  let invalid = 0;
+  const nims: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of rawNims) {
+    const nim = String(raw ?? "").trim().replace(/\.0+$/, "");
+    if (!/^\d{6,15}$/.test(nim)) {
+      invalid++;
+      continue;
+    }
+    if (seen.has(nim)) continue;
+    seen.add(nim);
+    nims.push(nim);
+  }
+
+  const supabase = getSupabaseServerClient();
+
+  let scope = "all";
+  if (isLockedSession(session)) {
+    const { data, error } = await supabase.rpc("session_scope", { p_session_id: sessionId });
+    if (error) throw new Error(error.message);
+    scope = (data as string) || "all";
+  }
+
+  const studentsByNim = new Map<string, Student>();
+  const attendedNims = new Set<string>();
+  for (const part of chunk(nims, WRITE_CHUNK_SIZE)) {
+    const [studentsRes, attendanceRes] = await Promise.all([
+      supabase.from(COLLECTIONS.students).select("*").in("nim", part),
+      supabase
+        .from(COLLECTIONS.attendance)
+        .select("nim")
+        .eq("session_id", sessionId)
+        .in("nim", part),
+    ]);
+    if (studentsRes.error) throw new Error(studentsRes.error.message);
+    if (attendanceRes.error) throw new Error(attendanceRes.error.message);
+    for (const st of (studentsRes.data ?? []) as Student[]) studentsByNim.set(st.nim, st);
+    for (const row of (attendanceRes.data ?? []) as { nim: string }[]) attendedNims.add(row.nim);
+  }
+
+  const notFound: string[] = [];
+  const notEligible: string[] = [];
+  let alreadyAttended = 0;
+  const scannedAt = nowLocalSqlString();
+  const rows: Record<string, unknown>[] = [];
+
+  for (const nim of nims) {
+    const student = studentsByNim.get(nim);
+    if (!student) {
+      notFound.push(nim);
+      continue;
+    }
+    if (!isEligibleForScope(scope, student)) {
+      notEligible.push(nim);
+      continue;
+    }
+    if (attendedNims.has(nim)) {
+      alreadyAttended++;
+      continue;
+    }
+    rows.push({
+      session_id: sessionId,
+      nim: student.nim,
+      name: student.name,
+      scanned_at: scannedAt,
+      prodi: student.prodi ?? null,
+      angkatan: student.angkatan ?? null,
+    });
+  }
+
+  let inserted = 0;
+  for (const part of chunk(rows, WRITE_CHUNK_SIZE)) {
+    const { data, error } = await supabase
+      .from(COLLECTIONS.attendance)
+      .upsert(part, { onConflict: "session_id,nim", ignoreDuplicates: true })
+      .select("nim");
+    if (error) throw new Error(error.message);
+    const count = data?.length ?? 0;
+    inserted += count;
+    alreadyAttended += part.length - count;
+  }
+
+  return { inserted, alreadyAttended, notFound, notEligible, invalid };
+}
+
 export async function deleteAttendance(sessionId: string, nim: string): Promise<boolean> {
   await ensureSeeded();
   const supabase = getSupabaseServerClient();

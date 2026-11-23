@@ -132,20 +132,17 @@ export function TableToolbar({
           )}
         </div>
 
-        {/* Tombol kontekstual DPT */}
-        {activeTab === "dpt" && (
-          <>
-            {onOpenImportModal && (
-              <button
-                type="button"
-                onClick={onOpenImportModal}
-                className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none flex items-center gap-1.5 cursor-pointer shrink-0"
-              >
-                <Upload className="w-4 h-4 stroke-[2]" />
-                <span>Import absen</span>
-              </button>
-            )}
-          </>
+        {/* Import kehadiran (Excel/CSV) ke sesi terpilih */}
+        {onOpenImportModal && (
+          <button
+            type="button"
+            onClick={onOpenImportModal}
+            title="Import kehadiran dari file Excel/CSV"
+            className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Upload className="w-4 h-4 stroke-[2]" />
+            <span>Import absen</span>
+          </button>
         )}
 
         {/* Tombol kontekstual Attendance: CSV & Laporan */}

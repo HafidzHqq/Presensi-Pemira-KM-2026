@@ -9,12 +9,13 @@ import {
   TableToolbar,
   AttendanceTable,
   DptTable,
-  ImportStudentsModal,
+  ImportAttendanceModal,
   CreateSessionModal,
   type SessionItem,
   type AttendanceItem,
 } from "@/components/dashboard";
 import { getProdiFromNim } from "@/lib/nim-utils";
+import { getSelectedSessionId, setSelectedSessionId } from "@/lib/selected-session";
 
 type StudentRecord = {
   id: string;
@@ -105,8 +106,14 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    loadDashboardData();
+    // Pulihkan sesi terakhir yang dipilih (server fallback bila sudah dihapus).
+    loadDashboardData(getSelectedSessionId() || undefined);
   }, [loadDashboardData]);
+
+  // Simpan sesi terpilih agar halaman monitor ikut menampilkan sesi yang sama.
+  useEffect(() => {
+    if (currentSession?.id) setSelectedSessionId(currentSession.id);
+  }, [currentSession?.id]);
 
   useEffect(() => {
     if (activeTab === "dpt") loadStudents(debouncedSearch, currentSession?.id);
@@ -306,10 +313,16 @@ export default function DashboardPage() {
         </div>
       </main>
 
-      <ImportStudentsModal
+      <ImportAttendanceModal
         isOpen={showImportModal}
         onClose={() => setShowImportModal(false)}
-        onSuccess={(count) => { alert(`Berhasil import ${count} data mahasiswa!`); loadStudents(debouncedSearch, currentSession?.id); loadDashboardData(currentSession?.id); }}
+        sessionId={currentSession?.id}
+        sessionTitle={currentSession?.title}
+        isClosed={currentSession?.status === "closed"}
+        onSuccess={() => {
+          loadDashboardData(currentSession?.id, true);
+          if (activeTab === "dpt") loadStudents(debouncedSearch, currentSession?.id);
+        }}
       />
       <CreateSessionModal
         isOpen={showNewSessionModal}
