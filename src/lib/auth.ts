@@ -42,6 +42,22 @@ export async function getSessionAdmin(): Promise<AdminPayload | null> {
   return await verifyAdminToken(token);
 }
 
+/**
+ * Helper untuk verifikasi otentikasi di level API Route Handler (Defense in Depth).
+ * Mengembalikan objek `NextResponse.json(..., { status: 401 })` jika tidak ada sesi valid,
+ * atau `null` jika pengguna terautentikasi.
+ */
+export async function requireAuth(): Promise<NextResponse | null> {
+  const admin = await getSessionAdmin();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "Akses ditolak. Sesi autentikasi tidak valid atau telah berakhir." },
+      { status: 401 }
+    );
+  }
+  return null;
+}
+
 export function setAdminCookie(res: NextResponse, token: string): void {
   res.cookies.set({
     name: COOKIE_NAME,

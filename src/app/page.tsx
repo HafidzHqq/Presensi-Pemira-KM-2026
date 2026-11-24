@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useAudioFeedback } from "@/hooks/useAudioFeedback";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/components/dashboard";
 import { getProdiFromNim } from "@/lib/nim-utils";
 import { getSelectedSessionId, setSelectedSessionId } from "@/lib/selected-session";
+import { getNowWibString } from "@/lib/date-utils";
 
 type StudentRecord = {
   id: string;
@@ -58,6 +59,27 @@ export default function DashboardPage() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [sessionActionPending, setSessionActionPending] = useState(false);
+  const [pendingNims, setPendingNims] = useState<Set<string>>(new Set());
+  const pendingNimsRef = useRef<Set<string>>(new Set());
+  const statsSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const addPendingNim = useCallback((nim: string) => {
+    pendingNimsRef.current.add(nim);
+    setPendingNims((prev) => {
+      const next = new Set(prev);
+      next.add(nim);
+      return next;
+    });
+  }, []);
+
+  const removePendingNim = useCallback((nim: string) => {
+    pendingNimsRef.current.delete(nim);
+    setPendingNims((prev) => {
+      const next = new Set(prev);
+      next.delete(nim);
+      return next;
+    });
+  }, []);
 
   const loadDashboardData = useCallback(async (targetSessionId?: string, isSilent = false) => {
     try {
@@ -68,18 +90,34 @@ export default function DashboardPage() {
       if (json.currentSession) setCurrentSession(json.currentSession);
       if (json.metrics?.totalDpt !== undefined) setTotalDpt(json.metrics.totalDpt);
       if (json.attendances) {
-        setAttendances(
-          json.attendances.map((a: RawAttendance) => ({
-            id: a.id,
-            session_id: a.session_id,
-            nim: a.nim,
-            name: a.name || a.student_name || "Mahasiswa",
-            scanned_at: a.scanned_at,
-            prodi: a.prodi,
-            angkatan: a.angkatan,
-            fakultas: a.fakultas,
-          }))
-        );
+        const serverAttendances: AttendanceItem[] = json.attendances.map((a: RawAttendance) => ({
+          id: a.id,
+          session_id: a.session_id,
+          nim: a.nim,
+          name: a.name || a.student_name || "Mahasiswa",
+          scanned_at: a.scanned_at,
+          prodi: a.prodi,
+          angkatan: a.angkatan,
+          fakultas: a.fakultas,
+        }));
+
+        setAttendances((prev) => {
+          // Cegah respon loadDashboardData yang datang terlambat menimpa optimistic state
+          const pendingSet = pendingNimsRef.current;
+
+          // Pertahankan item yang sedang diproses (pending) atau yang masih temporary ID
+          const pendingOrTempItems = prev.filter(
+            (item) => pendingSet.has(item.nim) || item.id.startsWith("temp-")
+          );
+          const pendingOrTempNims = new Set(pendingOrTempItems.map((item) => item.nim));
+
+          // Dari data server, abaikan NIM yang sedang diproses (pending) atau yang sudah ada di pendingOrTempItems
+          const filteredServer = serverAttendances.filter(
+            (item) => !pendingSet.has(item.nim) && !pendingOrTempNims.has(item.nim)
+          );
+
+          return [...pendingOrTempItems, ...filteredServer];
+        });
       }
     } catch (err) {
       console.error("Gagal memuat data dashboard:", err);
@@ -119,46 +157,161 @@ export default function DashboardPage() {
     if (activeTab === "dpt") loadStudents(debouncedSearch, currentSession?.id);
   }, [activeTab, debouncedSearch, currentSession?.id, loadStudents]);
 
-  const handleDeleteAttendance = async (nim: string) => {
-    if (!currentSession) return;
-    try {
-      const res = await fetch(`/api/sessions/${currentSession.id}/attendance?nim=${encodeURIComponent(nim)}`, { method: "DELETE" });
-      const data = await res.json();
-      if (data.success) {
-        setAttendances((prev) => prev.filter((a) => a.nim !== nim));
-        loadDashboardData(currentSession.id, true);
-      } else {
-        alert(data.error || "Gagal membatalkan presensi");
+  const scheduleBackgroundStatsSync = useCallback(
+    (sessionId: string) => {
+      if (statsSyncTimerRef.current) {
+        clearTimeout(statsSyncTimerRef.current);
       }
-    } catch {
-      alert("Terjadi kesalahan jaringan");
-    }
-  };
+      statsSyncTimerRef.current = setTimeout(() => {
+        // Tunda jika masih ada request in-flight dari klik beruntun
+        if (pendingNimsRef.current.size > 0) {
+          scheduleBackgroundStatsSync(sessionId);
+          return;
+        }
+        loadDashboardData(sessionId, true);
+      }, 1500);
+    },
+    [loadDashboardData]
+  );
 
-  const handleMarkAttendedFromDpt = async (nim: string) => {
-    if (!currentSession) return;
-    try {
-      const res = await fetch(`/api/sessions/${currentSession.id}/attendance`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nim }),
-      });
-      const data = await res.json();
-      if (data.status === "success") {
-        playSuccess();
-        loadDashboardData(currentSession.id, true);
-      } else if (data.status === "already_attended") {
-        playWarning();
-        alert("Mahasiswa ini sudah tercatat hadir.");
-      } else {
-        playError();
-        alert(data.message || data.error || "Gagal mencatat presensi");
+  useEffect(() => {
+    return () => {
+      if (statsSyncTimerRef.current) {
+        clearTimeout(statsSyncTimerRef.current);
       }
-    } catch {
-      playError();
-      alert("Terjadi kesalahan jaringan");
-    }
-  };
+    };
+  }, []);
+
+  const handleDeleteAttendance = useCallback(
+    async (nim: string) => {
+      if (!currentSession || pendingNimsRef.current.has(nim)) return;
+
+      addPendingNim(nim);
+
+      // Simpan record spesifik NIM ini untuk rollback presisi per-NIM
+      let deletedRecord: AttendanceItem | undefined;
+
+      // 0ms Optimistic UI Update: seketika hapus HANYA NIM terkait dari state lokal
+      setAttendances((prev) => {
+        deletedRecord = prev.find((a) => a.nim === nim);
+        return prev.filter((a) => a.nim !== nim);
+      });
+
+      try {
+        const res = await fetch(
+          `/api/sessions/${currentSession.id}/attendance?nim=${encodeURIComponent(nim)}`,
+          { method: "DELETE" }
+        );
+        const data = await res.json();
+        if (data.success) {
+          // Sinkronisasi statistik di latar belakang tanpa memblokir baris
+          scheduleBackgroundStatsSync(currentSession.id);
+        } else {
+          // Rollback HANYA record NIM ini (JANGAN timpa seluruh array)
+          if (deletedRecord) {
+            const toRestore = deletedRecord;
+            setAttendances((prev) => [toRestore, ...prev.filter((a) => a.nim !== nim)]);
+          }
+          alert(data.error || "Gagal membatalkan presensi");
+        }
+      } catch {
+        // Rollback HANYA record NIM ini (JANGAN timpa seluruh array)
+        if (deletedRecord) {
+          const toRestore = deletedRecord;
+          setAttendances((prev) => [toRestore, ...prev.filter((a) => a.nim !== nim)]);
+        }
+        alert("Terjadi kesalahan jaringan");
+      } finally {
+        removePendingNim(nim);
+      }
+    },
+    [currentSession, addPendingNim, removePendingNim, scheduleBackgroundStatsSync]
+  );
+
+  const handleMarkAttendedFromDpt = useCallback(
+    async (nim: string) => {
+      if (!currentSession || pendingNimsRef.current.has(nim)) return;
+
+      const targetStudent = students.find((s) => s.nim === nim);
+      const studentName = targetStudent?.name || "Mahasiswa";
+
+      addPendingNim(nim);
+
+      // 0ms Optimistic UI Update: seketika sisipkan objek presensi sementara di paling atas secara sinkron
+      const tempScannedAt = getNowWibString();
+
+      const tempAttendance: AttendanceItem = {
+        id: `temp-${nim}-${Date.now()}`,
+        session_id: currentSession.id,
+        nim,
+        name: studentName,
+        scanned_at: tempScannedAt,
+        prodi: targetStudent?.prodi || null,
+        angkatan: targetStudent?.angkatan || null,
+        fakultas: targetStudent?.fakultas || null,
+      };
+
+      // WAJIB gunakan functional state update murni (tidak membaca attendances dari closure)
+      setAttendances((prev) => [tempAttendance, ...prev.filter((a) => a.nim !== nim)]);
+      playSuccess();
+
+      try {
+        const res = await fetch(`/api/sessions/${currentSession.id}/attendance`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nim }),
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          if (data.attendance) {
+            const actual: AttendanceItem = {
+              id: data.attendance.id,
+              session_id: data.attendance.session_id,
+              nim: data.attendance.nim,
+              name: data.attendance.name || studentName,
+              scanned_at: data.attendance.scanned_at || tempScannedAt,
+              prodi: data.attendance.prodi || targetStudent?.prodi || null,
+              angkatan: data.attendance.angkatan || targetStudent?.angkatan || null,
+              fakultas: data.attendance.fakultas || targetStudent?.fakultas || null,
+            };
+            // Ganti HANYA record dengan NIM terkait
+            setAttendances((prev) =>
+              prev.map((a) => (a.nim === nim ? actual : a))
+            );
+          }
+          // Sinkronisasi statistik di latar belakang tanpa memblokir baris
+          scheduleBackgroundStatsSync(currentSession.id);
+        } else if (data.status === "already_attended") {
+          playWarning();
+          alert(data.message || "Mahasiswa ini sudah tercatat hadir.");
+          scheduleBackgroundStatsSync(currentSession.id);
+        } else {
+          playError();
+          // Rollback: hapus HANYA record NIM ini (JANGAN timpa seluruh array)
+          setAttendances((prev) => prev.filter((a) => a.nim !== nim));
+          alert(data.message || data.error || "Gagal mencatat presensi");
+        }
+      } catch {
+        playError();
+        // Rollback: hapus HANYA record NIM ini (JANGAN timpa seluruh array)
+        setAttendances((prev) => prev.filter((a) => a.nim !== nim));
+        alert("Terjadi kesalahan jaringan");
+      } finally {
+        removePendingNim(nim);
+      }
+    },
+    [
+      currentSession,
+      students,
+      addPendingNim,
+      removePendingNim,
+      playSuccess,
+      playWarning,
+      playError,
+      scheduleBackgroundStatsSync,
+    ]
+  );
 
   // --- Kontrol siklus hidup sesi (tutup / buka kembali / hapus) ---
   // Sebelumnya endpoint PUT & DELETE /api/sessions/[id] sudah ada tetapi tidak
@@ -270,7 +423,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Lapisan Bawah: Kontainer Tabel Utama Terpadu */}
-        <div className="bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg overflow-hidden mb-8 flex flex-col">
+        <div className="bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg overflow-visible mb-8 flex flex-col">
           <TableToolbar
             activeTab={activeTab}
             onTabChange={(tab) => {
@@ -299,6 +452,7 @@ export default function DashboardPage() {
               sessionId={currentSession?.id || ""}
               isClosed={currentSession?.status === "closed"}
               onDeleteAttendance={handleDeleteAttendance}
+              pendingNims={pendingNims}
             />
           ) : (
             <DptTable
@@ -308,6 +462,7 @@ export default function DashboardPage() {
               loading={loadingStudents}
               onMarkAttended={handleMarkAttendedFromDpt}
               onCancelAttendance={handleDeleteAttendance}
+              pendingNims={pendingNims}
             />
           )}
         </div>

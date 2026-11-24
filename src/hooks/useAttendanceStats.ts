@@ -11,7 +11,7 @@ export interface UseAttendanceStatsOptions {
 }
 
 export function useAttendanceStats(options: UseAttendanceStatsOptions = {}) {
-  const { sessionId = "", intervalMs = 2500, enabled = true } = options;
+  const { sessionId = "", intervalMs = 5000, enabled = true } = options;
 
   const [stats, setStats] = useState<MonitorStats>({
     totalHadir: 0,
@@ -77,11 +77,29 @@ export function useAttendanceStats(options: UseAttendanceStatsOptions = {}) {
     // Ganti sesi: jangan anggap selisih angka sebagai "peserta baru".
     prevHadirRef.current = 0;
     if (!enabled) return;
-    fetchData();
-    const timer = setInterval(fetchData, intervalMs);
+
+    if (!document.hidden) {
+      fetchData();
+    }
+
+    const timer = setInterval(() => {
+      if (!document.hidden) {
+        fetchData();
+      }
+    }, intervalMs);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchData();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       isMountedRef.current = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [fetchData, intervalMs, enabled]);
 

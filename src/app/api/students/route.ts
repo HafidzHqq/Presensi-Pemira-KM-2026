@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { queryStudents, createStudent } from "@/lib/db-service";
+import { requireAuth } from "@/lib/auth";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 200;
@@ -11,6 +12,9 @@ function toBoundedInt(value: string | null, fallback: number, min: number, max: 
 }
 
 export async function GET(request: Request) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q") || undefined;
@@ -33,6 +37,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const { nim, name } = body;

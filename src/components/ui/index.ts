@@ -5,3 +5,4 @@ export * from "./Badge";
 export * from "./StatCard";
 export * from "./Modal";
 export * from "./DataTable";
+export * from "./Tooltip";

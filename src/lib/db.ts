@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { getSupabaseServerClient } from "./supabase";
+import { getNowWibString, getTodayWibDateString } from "./date-utils";
 
 export interface Student {
   id: string;
@@ -192,36 +193,35 @@ export async function deleteRowById(table: string, id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
 /**
- * Format waktu lokal `YYYY-MM-DD HH:MM:SS`, sama dengan
- * `datetime('now', 'localtime')` di SQLite agar parsing waktu di frontend tidak berubah.
+ * Format waktu WIB (`Asia/Jakarta`) `YYYY-MM-DD HH:MM:SS`, tidak bergantung
+ * pada zona waktu OS server.
  */
 export function nowLocalSqlString(date: Date = new Date()): string {
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-  );
+  return getNowWibString(date);
 }
 
-/** Format tanggal lokal `YYYY-MM-DD`. */
+/** Format tanggal WIB (`Asia/Jakarta`) `YYYY-MM-DD`. */
 export function todayLocalDateString(date: Date = new Date()): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return getTodayWibDateString(date);
 }
 
 let seedPromise: Promise<void> | null = null;
+let isSeeded = false;
 
 /** Seed awal hanya sekali per proses, dan hanya bila tabel masih kosong. */
 export function ensureSeeded(): Promise<void> {
+  if (isSeeded) return Promise.resolve();
   if (!seedPromise) {
-    seedPromise = seedInitialData().catch((error) => {
-      // Reset agar percobaan berikutnya masih bisa mencoba lagi.
-      seedPromise = null;
-      throw error;
-    });
+    seedPromise = seedInitialData()
+      .then(() => {
+        isSeeded = true;
+      })
+      .catch((error) => {
+        // Reset agar percobaan berikutnya masih bisa mencoba lagi.
+        seedPromise = null;
+        throw error;
+      });
   }
   return seedPromise;
 }

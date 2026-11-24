@@ -1,4 +1,10 @@
 export * from "./ScannerInput";
 export * from "./ScanStatusBanner";
 export * from "./SessionStats";
+export { SessionStats as SessionStatsCard } from "./SessionStats";
 export * from "./LiveLog";
+export { LiveLog as LiveLogCard } from "./LiveLog";
+export * from "./WorkstationHeader";
+export * from "./ScannerTerminalCard";
+export * from "./ManualRegisterModal";
+export * from "./DeleteAttendanceModal";

@@ -44,9 +44,17 @@ export function ScannerInput({
       queueRef.current.push(trimmed);
       setQueueCount(queueRef.current.length);
     } else {
-      onSubmit(trimmed);
+      void onSubmit(trimmed).finally(() => {
+        if (!disabled) {
+          requestAnimationFrame(() => inputRef.current?.focus());
+        }
+      });
     }
-  }, [value, disabled, isSubmitting, onSubmit]);
+
+    requestAnimationFrame(() => {
+      if (!disabled) inputRef.current?.focus();
+    });
+  }, [value, disabled, isSubmitting, onSubmit, inputRef]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {

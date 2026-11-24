@@ -7,10 +7,14 @@ import {
   listAttendanceBySession,
   listSessions,
 } from "@/lib/db-service";
+import { requireAuth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
     const requestedSessionId = searchParams.get("sessionId");

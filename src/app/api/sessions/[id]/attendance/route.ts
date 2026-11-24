@@ -6,11 +6,15 @@ import {
   getSessionById,
   getStudentsCount
 } from "@/lib/db-service";
+import { requireAuth } from "@/lib/auth";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const { id } = await params;
     const session = await getSessionById(id);
@@ -52,6 +56,9 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const { id } = await params;
     const body = await request.json();
@@ -65,13 +72,13 @@ export async function POST(
 
     // Return appropriate HTTP status codes based on business result
     if (result.status === "error") {
-      return NextResponse.json(result, { status: 400 });
+      return NextResponse.json({ ...result, error: result.message }, { status: 400 });
     }
-    if (result.status === "session_closed") {
-      return NextResponse.json(result, { status: 409 });
+    if (result.status === "session_closed" || result.status === "not_eligible") {
+      return NextResponse.json({ ...result, error: result.message }, { status: 403 });
     }
-    if (result.status === "not_eligible") {
-      return NextResponse.json(result, { status: 403 });
+    if (result.status === "already_attended") {
+      return NextResponse.json({ ...result, error: result.message }, { status: 409 });
     }
 
     return NextResponse.json(result, { status: 200 });
@@ -85,6 +92,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const { id } = await params;
     const { searchParams } = new URL(request.url);
@@ -97,7 +107,9 @@ export async function DELETE(
     await deleteAttendance(id, nim);
     return NextResponse.json({ success: true, message: "Presensi berhasil dibatalkan." });
   } catch (error: unknown) {
+    const statusCode = (error as { statusCode?: number }).statusCode;
     const message = error instanceof Error ? error.message : "Gagal menghapus presensi";
-    return NextResponse.json({ error: message }, { status: 400 });
+    const status = statusCode === 403 || statusCode === 404 ? statusCode : 400;
+    return NextResponse.json({ error: message }, { status });
   }
 }

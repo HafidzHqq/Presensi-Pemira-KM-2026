@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { updateStudent, deleteStudent, getStudentById } from "@/lib/db-service";
+import { requireAuth } from "@/lib/auth";
 
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const { id } = await params;
     const body = await request.json();
@@ -29,6 +33,9 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const { id } = await params;
     const existing = await getStudentById(id);

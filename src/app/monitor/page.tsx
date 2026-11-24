@@ -31,7 +31,7 @@ export default function MonitorPage() {
     session,
     isReconnecting,
     hasNewAttendee,
-  } = useAttendanceStats({ sessionId, intervalMs: 2500, enabled: sessionReady });
+  } = useAttendanceStats({ sessionId, intervalMs: 5000, enabled: sessionReady });
 
   const [currentTime, setCurrentTime] = useState<string>("");
   const [currentDate, setCurrentDate] = useState<string>("");

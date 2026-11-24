@@ -12,6 +12,7 @@ import {
   VolumeX,
   FileSpreadsheet,
 } from "lucide-react";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 export interface TableToolbarProps {
   activeTab: "attendance" | "dpt";
@@ -45,7 +46,7 @@ export function TableToolbar({
   onToggleAudio,
 }: TableToolbarProps) {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 py-3 border-b-2 border-slate-900 bg-white">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-6 py-3 border-b-2 border-slate-900 bg-white rounded-t-lg">
       {/* Kiri: Tab Header */}
       <div
         role="tablist"
@@ -90,7 +91,7 @@ export function TableToolbar({
               : "border-transparent text-stone-500 hover:text-slate-900"
           }`}
         >
-          <span>ABSEN</span>
+          <span>Presensi</span>
           <span
             className={`transition-all duration-200 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
               activeTab === "dpt"
@@ -141,7 +142,7 @@ export function TableToolbar({
             className="h-10 px-3.5 rounded-md bg-white border-2 border-slate-900 hover:bg-stone-100 text-slate-900 font-bold text-sm shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <Upload className="w-4 h-4 stroke-[2]" />
-            <span>Import absen</span>
+            <span>Import Presensi</span>
           </button>
         )}
 
@@ -149,79 +150,85 @@ export function TableToolbar({
         {activeTab === "attendance" && (
           <>
             {currentSessionId ? (
-              <a
-                href={`/api/sessions/${currentSessionId}/attendance?format=csv`}
-                download
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
-                title="Ekspor CSV"
-                aria-label="Ekspor CSV"
-              >
-                <Download className="w-4 h-4 stroke-[2]" />
-              </a>
+              <Tooltip content="Unduh CSV">
+                <a
+                  href={`/api/sessions/${currentSessionId}/attendance?format=csv`}
+                  download
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
+                  aria-label="Unduh CSV"
+                >
+                  <Download className="w-4 h-4 stroke-[2]" />
+                </a>
+              </Tooltip>
             ) : (
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-stone-100 border-2 border-stone-300 text-stone-400 opacity-70 cursor-not-allowed shrink-0"
-                title="Pilih sesi untuk ekspor CSV"
-                aria-label="Ekspor CSV"
-              >
-                <Download className="w-4 h-4 stroke-[2]" />
-              </button>
+              <Tooltip content="Pilih sesi untuk unduh CSV">
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-stone-100 border-2 border-stone-300 text-stone-400 opacity-70 cursor-not-allowed shrink-0"
+                  aria-label="Unduh CSV"
+                >
+                  <Download className="w-4 h-4 stroke-[2]" />
+                </button>
+              </Tooltip>
             )}
 
             {currentSessionId ? (
-              <Link
-                href={`/session/${currentSessionId}/report`}
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
-                title="Laporan Sesi"
-                aria-label="Laporan Sesi"
-              >
-                <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
-              </Link>
+              <Tooltip content="Laporan Sesi">
+                <Link
+                  href={`/session/${currentSessionId}/report`}
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
+                  aria-label="Laporan Sesi"
+                >
+                  <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
+                </Link>
+              </Tooltip>
             ) : (
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-stone-100 border-2 border-stone-300 text-stone-400 opacity-70 cursor-not-allowed shrink-0"
-                title="Pilih sesi untuk melihat laporan"
-                aria-label="Laporan Sesi"
-              >
-                <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
-              </button>
+              <Tooltip content="Pilih sesi untuk melihat laporan">
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-stone-100 border-2 border-stone-300 text-stone-400 opacity-70 cursor-not-allowed shrink-0"
+                  aria-label="Laporan Sesi"
+                >
+                  <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
+                </button>
+              </Tooltip>
             )}
           </>
         )}
 
         {/* 40x40 IconButtons: Refresh & Audio */}
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={isRefreshing}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-          title="Muat Ulang Data"
-          aria-label="Muat Ulang Data"
-        >
-          <RefreshCw
-            className={`w-4 h-4 stroke-[2] ${isRefreshing ? "animate-spin" : ""}`}
-          />
-        </button>
+        <Tooltip content={isRefreshing ? "Memuat..." : "Muat Ulang Data"}>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            aria-label="Muat Ulang Data"
+          >
+            <RefreshCw
+              className={`w-4 h-4 stroke-[2] ${isRefreshing ? "animate-spin" : ""}`}
+            />
+          </button>
+        </Tooltip>
 
-        <button
-          type="button"
-          onClick={onToggleAudio}
-          className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
-          title={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"}
-          aria-label={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"}
-        >
-          {audioMuted ? (
-            <VolumeX className="w-4 h-4 text-red-600 stroke-[2]" />
-          ) : (
-            <Volume2 className="w-4 h-4 stroke-[2]" />
-          )}
-        </button>
+        <Tooltip content={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"} align="right">
+          <button
+            type="button"
+            onClick={onToggleAudio}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
+            aria-label={audioMuted ? "Aktifkan Suara" : "Bisukan Suara"}
+          >
+            {audioMuted ? (
+              <VolumeX className="w-4 h-4 text-red-600 stroke-[2]" />
+            ) : (
+              <Volume2 className="w-4 h-4 stroke-[2]" />
+            )}
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

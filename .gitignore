@@ -73,3 +73,20 @@ data/*.db*
 *.db-wal
 *.db-shm
 !data/.gitkeep
+
+# generated export & temporary spreadsheets
+*.xlsx
+*.xls
+*.csv
+!data/DATA_PEMIRA_BERSIH.xlsx - DATA_MASTER.csv
+!data/*.example.csv
+
+# MS Office temporary lock files
+~$*.xlsx
+~$*.xls
+~$*.csv
+
+# supabase local dev
+supabase/.temp/
+supabase/.branches/
+.branches

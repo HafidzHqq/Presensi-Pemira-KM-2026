@@ -95,7 +95,7 @@ export function ScanStatusBanner({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-base sm:text-lg font-bold">
                 {isSuccess && "Berhasil Hadir"}
-                {isDuplicate && "Sudah Absen"}
+                {isDuplicate && "Sudah Presensi"}
                 {isNotFound && "NIM Tidak Dikenal"}
                 {isError && (result.title || "Gagal Verifikasi")}
               </span>
@@ -120,10 +120,15 @@ export function ScanStatusBanner({
               NIM: {result.nim}
             </div>
 
-            {/* Duplicate Timestamp info */}
-            {isDuplicate && result.firstScannedAt && (
-              <div className="text-xs font-semibold mt-1 text-slate-900">
-                Waktu input pertama: <strong>{result.firstScannedAt}</strong>
+            {/* Duplicate Timestamp / Message info */}
+            {isDuplicate && (
+              <div className="text-xs font-semibold mt-1 text-slate-900 space-y-0.5">
+                {result.message && <p>{result.message}</p>}
+                {result.firstScannedAt && (
+                  <p>
+                    Waktu input pertama: <strong>{result.firstScannedAt}</strong>
+                  </p>
+                )}
               </div>
             )}
 

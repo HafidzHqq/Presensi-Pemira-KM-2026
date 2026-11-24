@@ -12,6 +12,7 @@ import {
   type Student,
 } from "./db";
 import { getSupabaseServerClient } from "./supabase";
+import { getNowWibString, formatWibTimeHHmm } from "./date-utils";
 
 export interface AttendanceResult {
   status:
@@ -41,6 +42,20 @@ const SCOPE_LABELS = {
   fti: "FTI",
   ftik: "FTIK",
 } as const;
+
+const FIXED_SESSION_SCOPE_MAP: Record<string, keyof typeof SCOPE_LABELS> = {
+  "session-fixed-tpb": "tpb",
+  "session-fixed-fs": "fs",
+  "session-fixed-fti": "fti",
+  "session-fixed-ftik": "ftik",
+};
+
+function getStudentScopeLabel(student: Student): string {
+  if (student.nim.startsWith("126")) {
+    return "TPB (NIM 126)";
+  }
+  return student.fakultas || "Fakultas lain";
+}
 
 let studentCache: { data: Student[]; expiresAt: number } | null = null;
 
@@ -622,7 +637,7 @@ export async function recordAttendance(
   if (session.status === "closed") {
     return {
       status: "session_closed",
-      message: "Sesi presensi ini sudah ditutup. Tidak dapat menerima presensi baru.",
+      message: "Sesi presensi sudah ditutup.",
     };
   }
 
@@ -636,30 +651,6 @@ export async function recordAttendance(
 
   const supabase = getSupabaseServerClient();
   const scopeLocked = isLockedSession(session);
-  let scopeLabel: string | null = null;
-
-  if (scopeLocked) {
-    const { data: scope, error: scopeError } = await supabase.rpc("session_scope", {
-      p_session_id: sessionId,
-    });
-    if (scopeError) throw new Error(scopeError.message);
-
-    if (scope && scope !== "all") {
-      scopeLabel = SCOPE_LABELS[scope as keyof typeof SCOPE_LABELS] || scope;
-      const { data: eligible, error: eligibilityError } = await supabase.rpc(
-        "is_student_eligible",
-        { p_session_id: sessionId, p_nim: cleanNim }
-      );
-      if (eligibilityError) throw new Error(eligibilityError.message);
-
-      if (!eligible) {
-        return {
-          status: "not_eligible",
-          message: `NIM ${cleanNim} tidak termasuk peserta ${scopeLabel} pada sesi ini.`,
-        };
-      }
-    }
-  }
 
   let student = await getStudentByNim(cleanNim);
 
@@ -676,6 +667,30 @@ export async function recordAttendance(
       status: "not_found",
       message: `NIM ${cleanNim} tidak terdaftar di data master mahasiswa.`,
     };
+  }
+
+  if (scopeLocked) {
+    let scope: string | undefined = FIXED_SESSION_SCOPE_MAP[sessionId];
+    if (!scope) {
+      const { data: rpcScope, error: scopeError } = await supabase.rpc("session_scope", {
+        p_session_id: sessionId,
+      });
+      if (scopeError) throw new Error(scopeError.message);
+      scope = (rpcScope as string) || "all";
+    }
+
+    if (scope && scope !== "all" && !isEligibleForScope(scope, student)) {
+      const scopeLabel = SCOPE_LABELS[scope as keyof typeof SCOPE_LABELS] || scope;
+      const studentScope = getStudentScopeLabel(student);
+      return {
+        status: "not_eligible",
+        message: `Mahasiswa ini termasuk lingkup ${studentScope}, bukan sesi ${scopeLabel}.`,
+        student: {
+          nim: student.nim,
+          name: student.name,
+        },
+      };
+    }
   }
 
   const studentMeta = {
@@ -700,9 +715,10 @@ export async function recordAttendance(
       angkatan: base.angkatan || studentMeta.angkatan,
       fakultas: base.fakultas || studentMeta.fakultas,
     };
+    const timeHHmm = formatWibTimeHHmm(attendance.scanned_at);
     return {
       status: "already_attended",
-      message: `Mahasiswa ${attendance.name} (${attendance.nim}) sudah presensi sebelumnya.`,
+      message: `Mahasiswa sudah tercatat hadir pada pukul ${timeHHmm} WIB`,
       student: {
         nim: student.nim,
         name: student.name,
@@ -717,7 +733,7 @@ export async function recordAttendance(
       session_id: sessionId,
       nim: student.nim,
       name: student.name,
-      scanned_at: nowLocalSqlString(),
+      scanned_at: getNowWibString(),
       prodi: student.prodi ?? null,
       angkatan: student.angkatan ?? null,
     })
@@ -742,9 +758,10 @@ export async function recordAttendance(
             fakultas: base.fakultas || studentMeta.fakultas,
           }
         : undefined;
+      const timeHHmm = formatWibTimeHHmm(attendance?.scanned_at);
       return {
         status: "already_attended",
-        message: `Mahasiswa ${student.name} (${student.nim}) sudah presensi sebelumnya.`,
+        message: `Mahasiswa sudah tercatat hadir pada pukul ${timeHHmm} WIB`,
         student: { nim: student.nim, name: student.name },
         attendance,
       };
@@ -898,6 +915,18 @@ export async function importAttendance(
 
 export async function deleteAttendance(sessionId: string, nim: string): Promise<boolean> {
   await ensureSeeded();
+  const session = await getSessionById(sessionId);
+  if (!session) {
+    const err = new Error("Sesi presensi tidak ditemukan.") as Error & { statusCode?: number };
+    err.statusCode = 404;
+    throw err;
+  }
+  if (session.status === "closed") {
+    const err = new Error("Sesi presensi sudah ditutup.") as Error & { statusCode?: number };
+    err.statusCode = 403;
+    throw err;
+  }
+
   const supabase = getSupabaseServerClient();
   const { error } = await supabase
     .from(COLLECTIONS.attendance)

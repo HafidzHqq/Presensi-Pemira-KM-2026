@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Users, Trash2 } from "lucide-react";
+import { Users, Trash2, Loader2 } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -30,12 +30,14 @@ export interface AttendanceTableProps {
   attendances: AttendanceItem[];
   sessionId?: string;
   isClosed?: boolean;
+  pendingNims?: Set<string>;
   onDeleteAttendance: (nim: string, name: string) => Promise<void>;
 }
 
 export function AttendanceTable({
   attendances,
   isClosed = false,
+  pendingNims,
   onDeleteAttendance,
 }: AttendanceTableProps) {
   const [selectedToDelete, setSelectedToDelete] = useState<{
@@ -44,20 +46,17 @@ export function AttendanceTable({
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = () => {
     if (!selectedToDelete) return;
-    setDeleting(true);
-    try {
-      await onDeleteAttendance(selectedToDelete.nim, selectedToDelete.name);
-      setSelectedToDelete(null);
-    } finally {
-      setDeleting(false);
-    }
+    const { nim, name } = selectedToDelete;
+    // 0ms Optimistic: tutup modal seketika tanpa menunggu server
+    setSelectedToDelete(null);
+    onDeleteAttendance(nim, name);
   };
 
   return (
     <div className="w-full">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-b-lg">
         <Table>
           <TableHeader className="sticky top-0 z-10 bg-stone-100 border-b-2 border-slate-900">
             <tr>
@@ -121,18 +120,26 @@ export function AttendanceTable({
                       : "-"}
                   </TableCell>
                   <TableCell className="text-center">
-                    {!isClosed && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedToDelete({ nim: att.nim, name: att.name })
-                        }
-                        title="Batalkan presensi ini"
-                        className="p-1.5 bg-white border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] rounded-md text-red-600 hover:bg-red-50 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
+                    {!isClosed && (() => {
+                      const isPending = pendingNims?.has(att.nim) ?? false;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedToDelete({ nim: att.nim, name: att.name })
+                          }
+                          disabled={isPending}
+                          title="Batalkan presensi ini"
+                          className="p-1.5 bg-white border-2 border-slate-900 shadow-[1px_1px_0px_0px_rgba(15,23,42,1)] rounded-md text-red-600 hover:bg-red-50 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                        >
+                          {isPending ? (
+                            <Loader2 className="w-4 h-4 animate-spin stroke-[2.5]" />
+                          ) : (
+                            <Trash2 className="w-4 h-4" />
+                          )}
+                        </button>
+                      );
+                    })()}
                   </TableCell>
                 </TableRow>
               ))
