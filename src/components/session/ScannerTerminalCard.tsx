@@ -9,6 +9,7 @@ export interface ScannerTerminalCardProps {
   isSubmitting: boolean;
   disabled?: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  onBlur?: () => void;
 }
 
 export function ScannerTerminalCard({
@@ -16,6 +17,7 @@ export function ScannerTerminalCard({
   isSubmitting,
   disabled = false,
   inputRef,
+  onBlur,
 }: ScannerTerminalCardProps) {
   return (
     <div className="bg-white border-2 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] rounded-lg p-6 space-y-4">
@@ -36,6 +38,7 @@ export function ScannerTerminalCard({
         isSubmitting={isSubmitting}
         disabled={disabled}
         inputRef={inputRef}
+        onBlur={onBlur}
         placeholder={
           disabled
             ? "Sesi telah ditutup, input presensi dinonaktifkan."

@@ -114,16 +114,15 @@ export function WorkstationHeader({
             <span className="hidden sm:inline">Sinkron</span>
           </button>
 
-          {/* View Full Report */}
-          <Link href={`/session/${session.id}/report`}>
-            <button
-              type="button"
-              className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md px-3 py-1.5 transition-all text-sm flex items-center gap-2 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-slate-700" />
-              <span className="hidden sm:inline">Laporan Sesi</span>
-            </button>
-          </Link>
+          {/* Unduh rekap presensi (Excel) */}
+          <a
+            href={`/api/sessions/${session.id}/attendance?format=xlsx`}
+            download
+            className="bg-white text-slate-900 font-bold border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] active:translate-y-0.5 active:translate-x-0.5 active:shadow-none rounded-md px-3 py-1.5 transition-all text-sm flex items-center gap-2 cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+            <span className="hidden sm:inline">Unduh Excel</span>
+          </a>
 
           {/* Quick Register Student Modal trigger */}
           {!isClosed && (

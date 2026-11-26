@@ -4,6 +4,7 @@ import {
   deleteRowById,
   isLockedSession,
   nowLocalSqlString,
+  PAGE_SIZE,
   selectAllRows,
   COLLECTIONS,
   type Admin,
@@ -13,6 +14,15 @@ import {
 } from "./db";
 import { getSupabaseServerClient } from "./supabase";
 import { getNowWibString, formatWibTimeHHmm } from "./date-utils";
+import {
+  getProdiFromNim,
+  getAngkatanFromNim,
+  getFakultasFromNim,
+  getJenjangFromNim,
+  isS2Nim,
+  UNKNOWN_PRODI,
+  UNKNOWN_ANGKATAN,
+} from "./nim-utils";
 
 export interface AttendanceResult {
   status:
@@ -36,6 +46,10 @@ const STUDENT_LIST_TTL_MS = 15_000;
 /** PostgREST menerima banyak baris per request, tapi tetap dibatasi agar URL tidak kepanjangan. */
 const WRITE_CHUNK_SIZE = 500;
 
+/** Import kehadiran: baris per INSERT (dikirim lewat body, bukan URL) & jumlah request paralel. */
+const IMPORT_INSERT_CHUNK = 1000;
+const IMPORT_CONCURRENCY = 4;
+
 const SCOPE_LABELS = {
   tpb: "TPB (NIM 126)",
   fs: "FS",
@@ -54,7 +68,7 @@ function getStudentScopeLabel(student: Student): string {
   if (student.nim.startsWith("126")) {
     return "TPB (NIM 126)";
   }
-  return student.fakultas || "Fakultas lain";
+  return student.fakultas || getFakultasFromNim(student.nim) || "Fakultas lain";
 }
 
 let studentCache: { data: Student[]; expiresAt: number } | null = null;
@@ -125,6 +139,7 @@ async function getAllStudentsCached(): Promise<Student[]> {
 
 function invalidateStudentCache(): void {
   studentCache = null;
+  invalidateDptCount();
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -231,7 +246,10 @@ export async function queryStudents(
     };
   }
 
-  let query = supabase.from(COLLECTIONS.students).select("*", { count: "exact" });
+  let query = supabase
+    .from(COLLECTIONS.students)
+    .select("*", { count: "exact" })
+    .like("nim", "1%");
   if (needle) {
     query = query.or(
       `nim.ilike.%${needle}%,name.ilike.%${needle}%,prodi.ilike.%${needle}%,fakultas.ilike.%${needle}%`
@@ -291,21 +309,39 @@ export async function getStudentById(id: string): Promise<Student | null> {
   return (data as Student) ?? null;
 }
 
+function isS2Student(student: Pick<Student, "nim" | "jenjang">): boolean {
+  return (
+    isS2Nim(student.nim) ||
+    (typeof student.jenjang === "string" && student.jenjang.trim().toUpperCase() === "S2")
+  );
+}
+
 export async function createStudent(nim: string, name: string): Promise<Student> {
   await ensureSeeded();
   const cleanNim = nim.trim();
   const cleanName = name.trim();
+
+  if (isS2Nim(cleanNim)) {
+    throw new Error(
+      `NIM ${cleanNim} adalah mahasiswa jenjang S2 (Magister). Mahasiswa S2 tidak termasuk peserta Pemira KM ITERA.`
+    );
+  }
 
   const existing = await getStudentByNim(cleanNim);
   if (existing) {
     throw new Error(`Mahasiswa dengan NIM ${cleanNim} sudah terdaftar.`);
   }
 
+  const derivedProdi = getProdiFromNim(cleanNim);
+  const derivedAngkatan = getAngkatanFromNim(cleanNim);
   const student: Student = {
     id: crypto.randomUUID(),
     nim: cleanNim,
     name: cleanName,
     created_at: nowLocalSqlString(),
+    prodi: derivedProdi !== UNKNOWN_PRODI ? derivedProdi : null,
+    fakultas: getFakultasFromNim(cleanNim),
+    jenjang: getJenjangFromNim(cleanNim),
   };
 
   const supabase = getSupabaseServerClient();
@@ -318,7 +354,10 @@ export async function createStudent(nim: string, name: string): Promise<Student>
   }
   invalidateStudentCache();
 
-  return student;
+  return {
+    ...student,
+    angkatan: derivedAngkatan !== UNKNOWN_ANGKATAN ? derivedAngkatan : undefined,
+  };
 }
 
 export async function updateStudent(
@@ -330,6 +369,12 @@ export async function updateStudent(
   const cleanNim = nim.trim();
   const cleanName = name.trim();
 
+  if (isS2Nim(cleanNim)) {
+    throw new Error(
+      `NIM ${cleanNim} adalah mahasiswa jenjang S2 (Magister). Mahasiswa S2 tidak termasuk peserta Pemira KM ITERA.`
+    );
+  }
+
   const existingWithNim = await getStudentByNim(cleanNim);
   if (existingWithNim && existingWithNim.id !== id) {
     throw new Error(`NIM ${cleanNim} sudah digunakan oleh mahasiswa lain.`);
@@ -340,10 +385,34 @@ export async function updateStudent(
     throw new Error("Mahasiswa tidak ditemukan.");
   }
 
+  const nimChanged = current.nim !== cleanNim;
+  const derivedProdi = getProdiFromNim(cleanNim);
+  const derivedFakultas = getFakultasFromNim(cleanNim);
+  const derivedJenjang = getJenjangFromNim(cleanNim);
+
+  const nextProdi =
+    nimChanged && derivedProdi !== UNKNOWN_PRODI
+      ? derivedProdi
+      : current.prodi || (derivedProdi !== UNKNOWN_PRODI ? derivedProdi : null);
+  const nextFakultas =
+    nimChanged && derivedFakultas
+      ? derivedFakultas
+      : current.fakultas || derivedFakultas;
+  const nextJenjang =
+    nimChanged && derivedJenjang
+      ? derivedJenjang
+      : current.jenjang || derivedJenjang;
+
   const supabase = getSupabaseServerClient();
   const { data, error } = await supabase
     .from(COLLECTIONS.students)
-    .update({ nim: cleanNim, name: cleanName })
+    .update({
+      nim: cleanNim,
+      name: cleanName,
+      prodi: nextProdi,
+      fakultas: nextFakultas,
+      jenjang: nextJenjang,
+    })
     .eq("id", id)
     .select("*")
     .single();
@@ -365,20 +434,47 @@ export async function deleteStudent(id: string): Promise<boolean> {
   return true;
 }
 
+/** Jumlah DPT jarang berubah; di-cache singkat agar polling monitor tidak menghitung ulang tiap 2,5 detik. */
+const DPT_COUNT_TTL_MS = 30_000;
+const dptCountCache = new Map<string, { value: number; expiresAt: number }>();
+
 export async function getStudentsCount(sessionId?: string): Promise<number> {
   await ensureSeeded();
-  if (!sessionId) return countRows(COLLECTIONS.students);
+  const key = sessionId || "__all__";
+  const cached = dptCountCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
 
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase.rpc("eligible_student_count", {
-    p_session_id: sessionId,
-  });
-  if (error) throw new Error(error.message);
-  return Number(data ?? 0);
+  let value: number;
+  if (!sessionId) {
+    value = await countRows(COLLECTIONS.students);
+  } else {
+    const supabase = getSupabaseServerClient();
+    const { data, error } = await supabase.rpc("eligible_student_count", {
+      p_session_id: sessionId,
+    });
+    if (error) throw new Error(error.message);
+    value = Number(data ?? 0);
+  }
+  dptCountCache.set(key, { value, expiresAt: Date.now() + DPT_COUNT_TTL_MS });
+  return value;
+}
+
+function invalidateDptCount(): void {
+  dptCountCache.clear();
+}
+
+export interface ImportStudentRecord {
+  nim: string;
+  name: string;
+  email?: string | null;
+  prodi?: string | null;
+  fakultas?: string | null;
+  jenjang?: string | null;
+  status_pemeriksaan?: string | null;
 }
 
 export async function importStudents(
-  records: { nim: string; name: string }[]
+  records: ImportStudentRecord[]
 ): Promise<{
   inserted: number;
   updated: number;
@@ -389,15 +485,13 @@ export async function importStudents(
   let updated = 0;
   const errors: { row: number; nim?: string; error: string }[] = [];
 
-  const existingStudents = await getAllStudents();
-  const existingByNim = new Map(existingStudents.map((student) => [student.nim, student]));
-  const operations: Record<string, unknown>[] = [];
-  const createdAt = nowLocalSqlString();
-
+  // Validasi baris dan dedup NIM dalam satu payload supaya Postgres upsert
+  // tidak pernah gagal karena dua baris ber-NIM sama dalam satu batch.
+  const validByNim = new Map<string, { row: number; record: ImportStudentRecord }>();
   records.forEach((record, idx) => {
     const rowNum = idx + 1;
-    const cleanNim = (record.nim || "").toString().trim();
-    const cleanName = (record.name || "").toString().trim();
+    const cleanNim = (record?.nim || "").toString().trim().replace(/\.0+$/, "");
+    const cleanName = (record?.name || "").toString().trim();
 
     if (!cleanNim || !cleanName) {
       errors.push({
@@ -408,31 +502,100 @@ export async function importStudents(
       return;
     }
 
-    const existing = existingByNim.get(cleanNim);
-    if (existing) {
-      updated++;
-      operations.push({
-        id: existing.id,
+    if (
+      isS2Nim(cleanNim) ||
+      (typeof record?.jenjang === "string" && record.jenjang.trim().toUpperCase() === "S2")
+    ) {
+      errors.push({
+        row: rowNum,
         nim: cleanNim,
-        name: cleanName,
-        created_at: existing.created_at,
+        error: "Mahasiswa jenjang S2 (Magister) tidak termasuk peserta Pemira.",
       });
       return;
     }
 
-    const id = crypto.randomUUID();
-    existingByNim.set(cleanNim, {
-      id,
-      nim: cleanNim,
-      name: cleanName,
-      created_at: createdAt,
+    validByNim.set(cleanNim, {
+      row: rowNum,
+      record: {
+        ...record,
+        nim: cleanNim,
+        name: cleanName,
+      },
     });
-    operations.push({ id, nim: cleanNim, name: cleanName, created_at: createdAt });
-    inserted++;
   });
 
+  if (validByNim.size === 0) {
+    return { inserted: 0, updated: 0, errors };
+  }
+
+  const supabase = getSupabaseServerClient();
+  const targetNims = Array.from(validByNim.keys());
+  const existingByNim = new Map<string, Student>();
+
   try {
-    const supabase = getSupabaseServerClient();
+    await mapLimit(chunk(targetNims, WRITE_CHUNK_SIZE), IMPORT_CONCURRENCY, async (part) => {
+      const { data, error } = await supabase
+        .from(COLLECTIONS.students)
+        .select("*")
+        .in("nim", part);
+      if (error) throw new Error(error.message);
+      for (const st of (data ?? []) as Student[]) {
+        existingByNim.set(st.nim, st);
+      }
+    });
+
+    const operations: Record<string, unknown>[] = [];
+    const createdAt = nowLocalSqlString();
+
+    for (const [cleanNim, { record }] of validByNim.entries()) {
+      const existing = existingByNim.get(cleanNim);
+      const derivedProdi = getProdiFromNim(cleanNim);
+      const fallbackProdi = derivedProdi !== UNKNOWN_PRODI ? derivedProdi : null;
+      const fallbackFakultas = getFakultasFromNim(cleanNim);
+      const fallbackJenjang = getJenjangFromNim(cleanNim);
+
+      const prodi =
+        (record.prodi && record.prodi.trim()) || existing?.prodi || fallbackProdi;
+      const fakultas =
+        (record.fakultas && record.fakultas.trim()) || existing?.fakultas || fallbackFakultas;
+      const jenjang =
+        (record.jenjang && record.jenjang.trim()) || existing?.jenjang || fallbackJenjang;
+      const email =
+        (record.email && record.email.trim()) || existing?.email || null;
+      const statusPemeriksaan =
+        (record.status_pemeriksaan && record.status_pemeriksaan.trim()) ||
+        existing?.status_pemeriksaan ||
+        null;
+
+      if (existing) {
+        updated++;
+        operations.push({
+          id: existing.id,
+          nim: cleanNim,
+          name: record.name,
+          created_at: existing.created_at,
+          email,
+          prodi,
+          fakultas,
+          jenjang,
+          status_pemeriksaan: statusPemeriksaan,
+        });
+      } else {
+        inserted++;
+        operations.push({
+          id: crypto.randomUUID(),
+          nim: cleanNim,
+          name: record.name,
+          created_at: createdAt,
+          email,
+          prodi,
+          fakultas,
+          jenjang,
+          status_pemeriksaan: statusPemeriksaan,
+        });
+      }
+    }
+
     for (const batch of chunk(operations, WRITE_CHUNK_SIZE)) {
       const { error } = await supabase
         .from(COLLECTIONS.students)
@@ -594,15 +757,28 @@ export async function getPendingStudents(
 
 // ----------------- ATTENDANCE -----------------
 export async function listAttendanceBySession(
-  sessionId: string
+  sessionId: string,
+  options: { since?: string } = {}
 ): Promise<Attendance[]> {
   await ensureSeeded();
   const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase.rpc("attendance_for_session", {
-    p_session_id: sessionId,
-  });
-  if (error) throw new Error(error.message);
-  return sortAttendanceNewestFirst((data ?? []) as Attendance[]);
+
+  // PostgREST membatasi 1000 baris per request (termasuk RPC), jadi
+  // dipaginasi. `since` = hanya presensi baru (delta) untuk sinkron ringan.
+  const rows: Attendance[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let query = supabase.rpc("attendance_for_session", { p_session_id: sessionId });
+    if (options.since) query = query.gte("scanned_at", options.since);
+    const { data, error } = await query
+      .order("scanned_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as Attendance[];
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+  return rows;
 }
 
 export async function listRecentAttendance(
@@ -625,7 +801,32 @@ export async function recordAttendance(
   allowAutoRegisterName?: string
 ): Promise<AttendanceResult> {
   await ensureSeeded();
-  const session = await getSessionById(sessionId);
+  const cleanNim = rawNim.trim();
+  if (!cleanNim) {
+    return {
+      status: "error",
+      message: "NIM tidak boleh kosong.",
+    };
+  }
+
+  const supabase = getSupabaseServerClient();
+
+  // Sesi & mahasiswa diambil paralel (dulu 6 query berurutan).
+  const [sessionRes, studentRes] = await Promise.all([
+    supabase
+      .from(COLLECTIONS.sessions)
+      .select("id, status, locked")
+      .eq("id", sessionId)
+      .maybeSingle(),
+    supabase
+      .from(COLLECTIONS.students)
+      .select(STUDENT_LOOKUP_COLUMNS)
+      .eq("nim", cleanNim)
+      .maybeSingle(),
+  ]);
+  if (sessionRes.error) throw new Error(sessionRes.error.message);
+  if (studentRes.error) throw new Error(studentRes.error.message);
+  const session = sessionRes.data as Pick<Session, "id" | "status" | "locked"> | null;
 
   if (!session) {
     return {
@@ -637,28 +838,44 @@ export async function recordAttendance(
   if (session.status === "closed") {
     return {
       status: "session_closed",
-      message: "Sesi presensi sudah ditutup.",
+      message: "Sesi presensi ini sudah ditutup. Tidak dapat menerima presensi baru.",
     };
   }
 
-  const cleanNim = rawNim.trim();
-  if (!cleanNim) {
-    return {
-      status: "error",
-      message: "NIM tidak boleh kosong.",
-    };
-  }
-
-  const supabase = getSupabaseServerClient();
   const scopeLocked = isLockedSession(session);
+  const scope = scopeLocked ? sessionScopeOf(session.id) : "all";
+  let student = (studentRes.data as Student | null) ?? null;
 
-  let student = await getStudentByNim(cleanNim);
+  if (isS2Nim(cleanNim) || (student && isS2Student(student))) {
+    return {
+      status: "not_eligible",
+      message: `NIM ${cleanNim}${student ? ` (${student.name})` : ""} adalah mahasiswa jenjang S2 (Magister) dan tidak berhak mengikuti presensi Pemira KM ITERA.`,
+      student: student ? { nim: student.nim, name: student.name } : undefined,
+    };
+  }
 
-  if (!student && !scopeLocked && allowAutoRegisterName && allowAutoRegisterName.trim()) {
+  if (!student && allowAutoRegisterName && allowAutoRegisterName.trim()) {
+    const cleanName = allowAutoRegisterName.trim();
+    const candidate: Student = {
+      id: "",
+      nim: cleanNim,
+      name: cleanName,
+      created_at: "",
+      fakultas: getFakultasFromNim(cleanNim),
+      prodi: getProdiFromNim(cleanNim),
+    };
+    if (!isEligibleForScope(scope, candidate)) {
+      const scopeLabel = SCOPE_LABELS[scope as keyof typeof SCOPE_LABELS] || scope;
+      return {
+        status: "not_eligible",
+        message: `NIM ${cleanNim} (${cleanName} — ${getStudentScopeLabel(candidate)}) tidak termasuk peserta ${scopeLabel} pada sesi ini.`,
+        student: { nim: cleanNim, name: cleanName },
+      };
+    }
     try {
-      student = await createStudent(cleanNim, allowAutoRegisterName.trim());
+      student = await createStudent(cleanNim, cleanName);
     } catch {
-      // ignore
+      student = await getStudentByNim(cleanNim);
     }
   }
 
@@ -669,64 +886,25 @@ export async function recordAttendance(
     };
   }
 
-  if (scopeLocked) {
-    let scope: string | undefined = FIXED_SESSION_SCOPE_MAP[sessionId];
-    if (!scope) {
-      const { data: rpcScope, error: scopeError } = await supabase.rpc("session_scope", {
-        p_session_id: sessionId,
-      });
-      if (scopeError) throw new Error(scopeError.message);
-      scope = (rpcScope as string) || "all";
-    }
-
-    if (scope && scope !== "all" && !isEligibleForScope(scope, student)) {
-      const scopeLabel = SCOPE_LABELS[scope as keyof typeof SCOPE_LABELS] || scope;
-      const studentScope = getStudentScopeLabel(student);
-      return {
-        status: "not_eligible",
-        message: `Mahasiswa ini termasuk lingkup ${studentScope}, bukan sesi ${scopeLabel}.`,
-        student: {
-          nim: student.nim,
-          name: student.name,
-        },
-      };
-    }
+  if (!isEligibleForScope(scope, student)) {
+    const scopeLabel = SCOPE_LABELS[scope as keyof typeof SCOPE_LABELS] || scope;
+    return {
+      status: "not_eligible",
+      message: `NIM ${cleanNim} (${student.name} — ${getStudentScopeLabel(student)}) tidak termasuk peserta ${scopeLabel} pada sesi ini.`,
+      student: { nim: student.nim, name: student.name },
+    };
   }
 
+  const derivedProdi = getProdiFromNim(student.nim);
+  const derivedAngkatan = getAngkatanFromNim(student.nim);
   const studentMeta = {
-    prodi: student.prodi ?? null,
-    angkatan: student.angkatan ?? null,
-    fakultas: student.fakultas ?? null,
+    prodi: student.prodi ?? (derivedProdi !== UNKNOWN_PRODI ? derivedProdi : null),
+    angkatan: student.angkatan ?? (derivedAngkatan !== UNKNOWN_ANGKATAN ? derivedAngkatan : null),
+    fakultas: student.fakultas ?? getFakultasFromNim(student.nim),
   };
 
-  const { data: existingAtt, error: readError } = await supabase
-    .from(COLLECTIONS.attendance)
-    .select("*")
-    .eq("session_id", sessionId)
-    .eq("nim", cleanNim)
-    .maybeSingle();
-  if (readError) throw new Error(readError.message);
-
-  if (existingAtt) {
-    const base = existingAtt as Attendance;
-    const attendance = {
-      ...base,
-      prodi: base.prodi || studentMeta.prodi,
-      angkatan: base.angkatan || studentMeta.angkatan,
-      fakultas: base.fakultas || studentMeta.fakultas,
-    };
-    const timeHHmm = formatWibTimeHHmm(attendance.scanned_at);
-    return {
-      status: "already_attended",
-      message: `Mahasiswa sudah tercatat hadir pada pukul ${timeHHmm} WIB`,
-      student: {
-        nim: student.nim,
-        name: student.name,
-      },
-      attendance,
-    };
-  }
-
+  // Tidak perlu cek "sudah hadir" terpisah: constraint unique (session_id, nim)
+  // menolak duplikat dan ditangani di cabang isUniqueViolation di bawah.
   const { data: created, error } = await supabase
     .from(COLLECTIONS.attendance)
     .insert({
@@ -795,18 +973,55 @@ export interface ImportAttendanceResult {
   invalid: number;
 }
 
+/** Kolom mahasiswa yang cukup untuk mencatat presensi. */
+const STUDENT_LOOKUP_COLUMNS = "id, nim, name, created_at, prodi, angkatan, fakultas";
+
+/** Sama dengan SQL `session_scope()` di migrasi 0003. */
+function sessionScopeOf(sessionId: string): string {
+  switch (sessionId) {
+    case "session-fixed-tpb":
+      return "tpb";
+    case "session-fixed-fs":
+      return "fs";
+    case "session-fixed-fti":
+      return "fti";
+    case "session-fixed-ftik":
+      return "ftik";
+    default:
+      return "all";
+  }
+}
+
+/** Jalankan `fn` untuk tiap item dengan paralelisme terbatas. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 /** Aturan sama dengan SQL `eligible_students()` di migrasi 0003. */
 function isEligibleForScope(scope: string, student: Student): boolean {
+  if (isS2Student(student)) {
+    return false;
+  }
   const isTpb = student.nim.startsWith("126");
+  const fakultas = student.fakultas || getFakultasFromNim(student.nim);
   switch (scope) {
     case "tpb":
       return isTpb;
     case "fs":
-      return !isTpb && student.fakultas === "FAKULTAS SAINS";
+      return !isTpb && fakultas === "FAKULTAS SAINS";
     case "fti":
-      return !isTpb && student.fakultas === "FAKULTAS TEKNOLOGI INDUSTRI";
+      return !isTpb && fakultas === "FAKULTAS TEKNOLOGI INDUSTRI";
     case "ftik":
-      return !isTpb && student.fakultas === "FAKULTAS TEKNOLOGI INFRASTRUKTUR DAN KEWILAYAHAN";
+      return !isTpb && fakultas === "FAKULTAS TEKNOLOGI INFRASTRUKTUR DAN KEWILAYAHAN";
     default:
       return true;
   }
@@ -822,7 +1037,15 @@ export async function importAttendance(
   rawNims: string[]
 ): Promise<ImportAttendanceResult> {
   await ensureSeeded();
-  const session = await getSessionById(sessionId);
+  const supabase = getSupabaseServerClient();
+
+  const { data: sessionRow, error: sessionError } = await supabase
+    .from(COLLECTIONS.sessions)
+    .select("id, status, locked")
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (sessionError) throw new Error(sessionError.message);
+  const session = sessionRow as Pick<Session, "id" | "status" | "locked"> | null;
   if (!session) throw new Error("Sesi presensi tidak ditemukan.");
   if (session.status === "closed") {
     throw new Error("Sesi presensi ini sudah ditutup. Buka kembali sesi untuk mengimpor kehadiran.");
@@ -842,39 +1065,29 @@ export async function importAttendance(
     nims.push(nim);
   }
 
-  const supabase = getSupabaseServerClient();
+  const scope = isLockedSession(session) ? sessionScopeOf(session.id) : "all";
 
-  let scope = "all";
-  if (isLockedSession(session)) {
-    const { data, error } = await supabase.rpc("session_scope", { p_session_id: sessionId });
-    if (error) throw new Error(error.message);
-    scope = (data as string) || "all";
-  }
-
+  // Ambil data mahasiswa per 500 NIM (batas panjang URL), beberapa sekaligus.
   const studentsByNim = new Map<string, Student>();
-  const attendedNims = new Set<string>();
-  for (const part of chunk(nims, WRITE_CHUNK_SIZE)) {
-    const [studentsRes, attendanceRes] = await Promise.all([
-      supabase.from(COLLECTIONS.students).select("*").in("nim", part),
-      supabase
-        .from(COLLECTIONS.attendance)
-        .select("nim")
-        .eq("session_id", sessionId)
-        .in("nim", part),
-    ]);
-    if (studentsRes.error) throw new Error(studentsRes.error.message);
-    if (attendanceRes.error) throw new Error(attendanceRes.error.message);
-    for (const st of (studentsRes.data ?? []) as Student[]) studentsByNim.set(st.nim, st);
-    for (const row of (attendanceRes.data ?? []) as { nim: string }[]) attendedNims.add(row.nim);
-  }
+  await mapLimit(chunk(nims, WRITE_CHUNK_SIZE), IMPORT_CONCURRENCY, async (part) => {
+    const { data, error } = await supabase
+      .from(COLLECTIONS.students)
+      .select(STUDENT_LOOKUP_COLUMNS)
+      .in("nim", part);
+    if (error) throw new Error(error.message);
+    for (const st of (data ?? []) as unknown as Student[]) studentsByNim.set(st.nim, st);
+  });
 
   const notFound: string[] = [];
   const notEligible: string[] = [];
-  let alreadyAttended = 0;
   const scannedAt = nowLocalSqlString();
   const rows: Record<string, unknown>[] = [];
 
   for (const nim of nims) {
+    if (isS2Nim(nim)) {
+      notEligible.push(nim);
+      continue;
+    }
     const student = studentsByNim.get(nim);
     if (!student) {
       notFound.push(nim);
@@ -882,10 +1095,6 @@ export async function importAttendance(
     }
     if (!isEligibleForScope(scope, student)) {
       notEligible.push(nim);
-      continue;
-    }
-    if (attendedNims.has(nim)) {
-      alreadyAttended++;
       continue;
     }
     rows.push({
@@ -898,19 +1107,29 @@ export async function importAttendance(
     });
   }
 
-  let inserted = 0;
-  for (const part of chunk(rows, WRITE_CHUNK_SIZE)) {
-    const { data, error } = await supabase
-      .from(COLLECTIONS.attendance)
-      .upsert(part, { onConflict: "session_id,nim", ignoreDuplicates: true })
-      .select("nim");
-    if (error) throw new Error(error.message);
-    const count = data?.length ?? 0;
-    inserted += count;
-    alreadyAttended += part.length - count;
-  }
+  // Tulis langsung; yang sudah hadir dilewati oleh ON CONFLICT DO NOTHING,
+  // jadi tidak perlu query "cek sudah hadir" terpisah.
+  const insertedCounts = await mapLimit(
+    chunk(rows, IMPORT_INSERT_CHUNK),
+    IMPORT_CONCURRENCY,
+    async (part) => {
+      const { data, error } = await supabase
+        .from(COLLECTIONS.attendance)
+        .upsert(part, { onConflict: "session_id,nim", ignoreDuplicates: true })
+        .select("nim");
+      if (error) throw new Error(error.message);
+      return data?.length ?? 0;
+    }
+  );
+  const inserted = insertedCounts.reduce((sum, n) => sum + n, 0);
 
-  return { inserted, alreadyAttended, notFound, notEligible, invalid };
+  return {
+    inserted,
+    alreadyAttended: rows.length - inserted,
+    notFound,
+    notEligible,
+    invalid,
+  };
 }
 
 export async function deleteAttendance(sessionId: string, nim: string): Promise<boolean> {
@@ -940,4 +1159,10 @@ export async function deleteAttendance(sessionId: string, nim: string): Promise<
 // Parsing NIM dipakai bersama oleh client dan server. Didefinisikan sekali di
 // `nim-utils.ts` lalu di-re-export di sini agar tidak ada dua implementasi
 // yang bisa berbeda hasilnya.
-export { getProdiFromNim, getAngkatanFromNim } from "./nim-utils";
+export {
+  getProdiFromNim,
+  getAngkatanFromNim,
+  getFakultasFromNim,
+  getJenjangFromNim,
+  isS2Nim,
+} from "./nim-utils";

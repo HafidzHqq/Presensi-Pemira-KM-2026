@@ -62,6 +62,8 @@ export default function DashboardPage() {
   const [pendingNims, setPendingNims] = useState<Set<string>>(new Set());
   const pendingNimsRef = useRef<Set<string>>(new Set());
   const statsSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dashboardReqIdRef = useRef(0);
+  const studentsReqIdRef = useRef(0);
 
   const addPendingNim = useCallback((nim: string) => {
     pendingNimsRef.current.add(nim);
@@ -81,15 +83,23 @@ export default function DashboardPage() {
     });
   }, []);
 
-  const loadDashboardData = useCallback(async (targetSessionId?: string, isSilent = false) => {
+  const loadDashboardData = useCallback(async (targetSessionId?: string, isSilent = false, since?: string) => {
+    const reqId = ++dashboardReqIdRef.current;
     try {
       if (!isSilent) setRefreshing(true);
-      const res = await fetch("/api/dashboard/stats" + (targetSessionId ? `?sessionId=${targetSessionId}` : ""));
+      const params = new URLSearchParams();
+      if (targetSessionId) params.set("sessionId", targetSessionId);
+      if (targetSessionId && since) params.set("since", since);
+      const query = params.toString();
+      const res = await fetch("/api/dashboard/stats" + (query ? `?${query}` : ""));
       const json = await res.json();
+      if (reqId !== dashboardReqIdRef.current) return;
+
       if (json.sessions || json.allSessions) setSessions(json.sessions || json.allSessions || []);
-      if (json.currentSession) setCurrentSession(json.currentSession);
+      if (json.currentSession !== undefined) setCurrentSession(json.currentSession);
       if (json.metrics?.totalDpt !== undefined) setTotalDpt(json.metrics.totalDpt);
       if (json.attendances) {
+        const activeSessionId: string = json.currentSession?.id || targetSessionId || "";
         const serverAttendances: AttendanceItem[] = json.attendances.map((a: RawAttendance) => ({
           id: a.id,
           session_id: a.session_id,
@@ -105,9 +115,11 @@ export default function DashboardPage() {
           // Cegah respon loadDashboardData yang datang terlambat menimpa optimistic state
           const pendingSet = pendingNimsRef.current;
 
-          // Pertahankan item yang sedang diproses (pending) atau yang masih temporary ID
+          // Pertahankan item yang sedang diproses (pending) atau yang masih temporary ID pada sesi yang sama
           const pendingOrTempItems = prev.filter(
-            (item) => pendingSet.has(item.nim) || item.id.startsWith("temp-")
+            (item) =>
+              (!activeSessionId || item.session_id === activeSessionId) &&
+              (pendingSet.has(item.nim) || item.id.startsWith("temp-"))
           );
           const pendingOrTempNims = new Set(pendingOrTempItems.map((item) => item.nim));
 
@@ -116,18 +128,28 @@ export default function DashboardPage() {
             (item) => !pendingSet.has(item.nim) && !pendingOrTempNims.has(item.nim)
           );
 
+          if (json.delta) {
+            // Mode delta: server hanya mengirim presensi baru; gabungkan ke daftar lama.
+            const known = new Set(prev.map((item) => item.nim));
+            const fresh = filteredServer.filter((item) => !known.has(item.nim));
+            return fresh.length ? [...fresh, ...prev] : prev;
+          }
+
           return [...pendingOrTempItems, ...filteredServer];
         });
       }
     } catch (err) {
       console.error("Gagal memuat data dashboard:", err);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (reqId === dashboardReqIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
   const loadStudents = useCallback(async (query = "", sessionId?: string) => {
+    const reqId = ++studentsReqIdRef.current;
     try {
       setLoadingStudents(true);
       const params = new URLSearchParams({ limit: "100" });
@@ -135,11 +157,14 @@ export default function DashboardPage() {
       if (sessionId) params.set("sessionId", sessionId);
       const res = await fetch(`/api/students?${params.toString()}`);
       const json = await res.json();
+      if (reqId !== studentsReqIdRef.current) return;
       if (json.success && json.data) setStudents(json.data);
     } catch (err) {
       console.error("Gagal memuat mahasiswa:", err);
     } finally {
-      setLoadingStudents(false);
+      if (reqId === studentsReqIdRef.current) {
+        setLoadingStudents(false);
+      }
     }
   }, []);
 
@@ -157,6 +182,16 @@ export default function DashboardPage() {
     if (activeTab === "dpt") loadStudents(debouncedSearch, currentSession?.id);
   }, [activeTab, debouncedSearch, currentSession?.id, loadStudents]);
 
+  // Waktu presensi terbaru (dari server, bukan baris sementara) untuk sinkron delta.
+  const latestScannedAtRef = useRef<string>("");
+  useEffect(() => {
+    let latest = "";
+    for (const a of attendances) {
+      if (!a.id.startsWith("temp-") && a.scanned_at > latest) latest = a.scanned_at;
+    }
+    latestScannedAtRef.current = latest;
+  }, [attendances]);
+
   const scheduleBackgroundStatsSync = useCallback(
     (sessionId: string) => {
       if (statsSyncTimerRef.current) {
@@ -168,7 +203,8 @@ export default function DashboardPage() {
           scheduleBackgroundStatsSync(sessionId);
           return;
         }
-        loadDashboardData(sessionId, true);
+        // Ambil hanya presensi sejak data terbaru yang sudah dimiliki (hemat egress).
+        loadDashboardData(sessionId, true, latestScannedAtRef.current || undefined);
       }, 1500);
     },
     [loadDashboardData]
@@ -384,7 +420,8 @@ export default function DashboardPage() {
       (att) =>
         att.nim.toLowerCase().includes(q) ||
         att.name.toLowerCase().includes(q) ||
-        getProdiFromNim(att.nim).toLowerCase().includes(q)
+        (att.prodi || getProdiFromNim(att.nim)).toLowerCase().includes(q) ||
+        (att.fakultas || "").toLowerCase().includes(q)
     );
   }, [attendances, debouncedSearch]);
 
@@ -403,7 +440,12 @@ export default function DashboardPage() {
           sessions={sessions}
           currentSession={currentSession}
           onSelectSession={(ses) => {
+            if (ses.id === currentSession?.id) return;
+            // Batalkan sinkron delta sesi lama agar barisnya tidak tercampur.
+            if (statsSyncTimerRef.current) clearTimeout(statsSyncTimerRef.current);
+            latestScannedAtRef.current = "";
             setCurrentSession(ses);
+            setAttendances([]);
             loadDashboardData(ses.id);
           }}
           onOpenNewSessionModal={() => setShowNewSessionModal(true)}

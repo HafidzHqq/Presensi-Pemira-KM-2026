@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { buildAttendanceWorkbook } from "@/lib/attendance-export";
 import {
   listAttendanceBySession,
   recordAttendance,
   deleteAttendance,
   getSessionById,
-  getStudentsCount
+  getStudentsCount,
+  getProdiFromNim,
+  getAngkatanFromNim,
+  getFakultasFromNim,
 } from "@/lib/db-service";
 import { requireAuth } from "@/lib/auth";
 
@@ -25,16 +29,46 @@ export async function GET(
     const attendance = await listAttendanceBySession(id);
     const { searchParams } = new URL(request.url);
 
+    const fileBase = `rekap-pemira-${session.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+    if (searchParams.get("format") === "xlsx") {
+      const buffer = await buildAttendanceWorkbook(session, attendance, await getStudentsCount(id));
+      return new Response(new Uint8Array(buffer), {
+        headers: {
+          "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="${fileBase}.xlsx"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
     if (searchParams.get("format") === "csv") {
-      const csvHeader = "No,NIM,Nama,Waktu Presensi,Status\n";
-      const csvRows = attendance.map((a, i) => 
-        `"${i + 1}","${a.nim}","${a.name.replace(/"/g, '""')}","${a.scanned_at}","Terverifikasi"`
-      ).join("\n");
+      const escapeCsv = (val: string | number | null | undefined) =>
+        `"${String(val ?? "").replace(/"/g, '""')}"`;
+      const csvHeader =
+        "No,NIM,Nama,Program Studi,Angkatan,Fakultas,Waktu Presensi,Status\r\n";
+      const csvRows = attendance
+        .map((a, i) =>
+          [
+            i + 1,
+            a.nim,
+            a.name,
+            a.prodi || getProdiFromNim(a.nim) || "-",
+            a.angkatan || getAngkatanFromNim(a.nim) || "-",
+            a.fakultas || getFakultasFromNim(a.nim) || "-",
+            a.scanned_at,
+            "Terverifikasi",
+          ]
+            .map(escapeCsv)
+            .join(",")
+        )
+        .join("\r\n");
       const csvContent = "\uFEFF" + csvHeader + csvRows;
       return new Response(csvContent, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": `attachment; filename="rekap-pemira-${session.title.toLowerCase().replace(/[^a-z0-9]/g, "-")}.csv"`,
+          "Content-Disposition": `attachment; filename="${fileBase}.csv"`,
+          "Cache-Control": "no-store",
         },
       });
     }

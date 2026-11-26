@@ -1,12 +1,9 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { COOKIE_NAME, SESSION_MAX_AGE_SECONDS, getJwtKey } from "./auth-key";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "presensi-mahasiswa-itera-super-secure-jwt-key-2026"
-);
-
-export const COOKIE_NAME = "presensi_admin_token";
+export { COOKIE_NAME };
 
 export interface AdminPayload {
   id: string;
@@ -14,20 +11,31 @@ export interface AdminPayload {
   name: string;
 }
 
-export async function signAdminToken(payload: AdminPayload): Promise<string> {
+/** Identitas tunggal untuk semua perangkat yang masuk dengan PIN panitia. */
+export const PANITIA: AdminPayload = {
+  id: "panitia",
+  email: "",
+  name: "Panitia Pemira",
+};
+
+export async function signAdminToken(payload: AdminPayload = PANITIA): Promise<string> {
+  const key = getJwtKey();
+  if (!key) throw new Error("ADMIN_PIN atau JWT_SECRET belum diatur di .env");
   return await new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(JWT_SECRET);
+    .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
+    .sign(key);
 }
 
 export async function verifyAdminToken(token: string): Promise<AdminPayload | null> {
+  const key = getJwtKey();
+  if (!key) return null;
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, key);
     return {
       id: payload.id as string,
-      email: payload.email as string,
+      email: (payload.email as string) || "",
       name: payload.name as string,
     };
   } catch {
@@ -51,7 +59,7 @@ export async function requireAuth(): Promise<NextResponse | null> {
   const admin = await getSessionAdmin();
   if (!admin) {
     return NextResponse.json(
-      { error: "Akses ditolak. Sesi autentikasi tidak valid atau telah berakhir." },
+      { error: "Akses ditolak. Masukkan PIN panitia terlebih dahulu." },
       { status: 401 }
     );
   }
@@ -66,7 +74,7 @@ export function setAdminCookie(res: NextResponse, token: string): void {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
 

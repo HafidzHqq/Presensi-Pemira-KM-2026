@@ -40,13 +40,13 @@ export function useAutoFocus(options: UseAutoFocusOptions = {}) {
     }
 
     return true;
-  }, [disabled, isModalOpen]);
+  }, [disabled, isModalOpen, inputRef]);
 
   const focusInput = useCallback(() => {
     if (shouldRefocus() && inputRef.current) {
       inputRef.current.focus();
     }
-  }, [shouldRefocus]);
+  }, [shouldRefocus, inputRef]);
 
   // Handle blur on target input: refocus after 100ms unless conditions prevent it
   const handleBlur = useCallback(() => {

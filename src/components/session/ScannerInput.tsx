@@ -22,16 +22,35 @@ export function ScannerInput({
 }: ScannerInputProps) {
   const [value, setValue] = useState("");
   const queueRef = useRef<string[]>([]);
+  const inFlightRef = useRef(false);
   const [queueCount, setQueueCount] = useState(0);
+
+  const runSubmission = useCallback(
+    (targetNim: string) => {
+      inFlightRef.current = true;
+      void onSubmit(targetNim).finally(() => {
+        inFlightRef.current = false;
+        if (!disabled) {
+          requestAnimationFrame(() => inputRef.current?.focus());
+        }
+        if (queueRef.current.length > 0 && !disabled) {
+          const nextNim = queueRef.current.shift()!;
+          setQueueCount(queueRef.current.length);
+          runSubmission(nextNim);
+        }
+      });
+    },
+    [onSubmit, disabled, inputRef]
+  );
 
   // Drain queue when active request completes
   useEffect(() => {
-    if (!isSubmitting && queueRef.current.length > 0) {
+    if (!isSubmitting && !inFlightRef.current && queueRef.current.length > 0 && !disabled) {
       const nextNim = queueRef.current.shift()!;
       setQueueCount(queueRef.current.length);
-      onSubmit(nextNim);
+      runSubmission(nextNim);
     }
-  }, [isSubmitting, onSubmit]);
+  }, [isSubmitting, disabled, runSubmission]);
 
   const handleProcessSubmit = useCallback(() => {
     const trimmed = value.trim();
@@ -39,22 +58,18 @@ export function ScannerInput({
 
     setValue("");
 
-    if (isSubmitting) {
+    if (isSubmitting || inFlightRef.current) {
       // Queue input to prevent losing data during in-flight request
       queueRef.current.push(trimmed);
       setQueueCount(queueRef.current.length);
     } else {
-      void onSubmit(trimmed).finally(() => {
-        if (!disabled) {
-          requestAnimationFrame(() => inputRef.current?.focus());
-        }
-      });
+      runSubmission(trimmed);
     }
 
     requestAnimationFrame(() => {
       if (!disabled) inputRef.current?.focus();
     });
-  }, [value, disabled, isSubmitting, onSubmit, inputRef]);
+  }, [value, disabled, isSubmitting, runSubmission, inputRef]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {

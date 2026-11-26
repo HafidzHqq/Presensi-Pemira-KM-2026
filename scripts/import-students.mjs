@@ -24,13 +24,20 @@ const BATCH_SIZE = 1000;
 
 const REQUIRED_COLUMNS = ["nim", "nama_mhs", "email", "nama_prodi", "status_pemeriksaan", "jenjang", "fakultas"];
 
-/** Format waktu lokal yang sama dengan `nowLocalSqlString()` di aplikasi. */
+const WIB_FORMATTER = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
+/** Format waktu lokal WIB yang sama dengan `nowLocalSqlString()` di aplikasi. */
 function nowLocalSqlString(date = new Date()) {
-  const pad = (value) => String(value).padStart(2, "0");
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-  );
+  return WIB_FORMATTER.format(date).replace(" 24:", " 00:");
 }
 
 function text(value) {
@@ -67,11 +74,18 @@ if (parsed.errors.length > 0) {
 
 const byNim = new Map();
 const invalid = [];
+let skippedS2 = 0;
 parsed.data.forEach((row, index) => {
   const nim = text(row.nim);
   const name = text(row.nama_mhs);
+  const jenjang = text(row.jenjang).toUpperCase();
   if (!nim || !name) {
     invalid.push(index + 2);
+    return;
+  }
+  // Mahasiswa S2 (Magister) tidak diperbolehkan dalam DPT Pemira KM ITERA.
+  if (jenjang === "S2" || nim.startsWith("2")) {
+    skippedS2++;
     return;
   }
   byNim.set(nim, {
@@ -80,7 +94,7 @@ parsed.data.forEach((row, index) => {
     email: text(row.email) || null,
     prodi: text(row.nama_prodi) || null,
     fakultas: text(row.fakultas) || null,
-    jenjang: text(row.jenjang) || null,
+    jenjang: text(row.jenjang) || "S1",
     status_pemeriksaan: text(row.status_pemeriksaan) || null,
   });
 });
@@ -91,6 +105,9 @@ if (byNim.size === 0) {
 }
 if (invalid.length > 0) {
   console.log(`⚠ ${invalid.length} baris dilewati karena NIM/Nama kosong.`);
+}
+if (skippedS2 > 0) {
+  console.log(`⚠ ${skippedS2} mahasiswa S2 (Magister) dilewati (bukan peserta Pemira).`);
 }
 
 const students = [...byNim.values()];
@@ -119,16 +136,18 @@ await client.connect();
 try {
   await client.query("begin");
 
-  // Data seed lama (15 NIM 220101001..220101015) diganti data master asli.
+  // Data seed lama (15 NIM 220101001..220101015) serta mahasiswa S2 dihapus dari DPT.
   const removed = await client.query(
     `delete from public.students s
-      where s.nim like '2201010%'
-        and not exists (
-          select 1 from public.attendance a where a.nim = s.nim
-        )`
+      where (s.nim like '2201010%' and not exists (
+              select 1 from public.attendance a where a.nim = s.nim
+            ))
+         or upper(coalesce(s.jenjang, '')) = 'S2'
+         or s.nim like '22510%'
+         or s.nim like '22610%'`
   );
   if (removed.rowCount > 0) {
-    console.log(`→ ${removed.rowCount} mahasiswa seed dummy dihapus.`);
+    console.log(`→ ${removed.rowCount} baris non-peserta (seed dummy / S2) dihapus dari database.`);
   }
 
   const createdAt = nowLocalSqlString();

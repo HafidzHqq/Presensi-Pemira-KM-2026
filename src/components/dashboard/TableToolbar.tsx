@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import {
   Search,
   X,
@@ -146,7 +145,7 @@ export function TableToolbar({
           </button>
         )}
 
-        {/* Tombol kontekstual Attendance: CSV & Laporan */}
+        {/* Tombol kontekstual Attendance: unduh CSV & Excel */}
         {activeTab === "attendance" && (
           <>
             {currentSessionId ? (
@@ -175,23 +174,24 @@ export function TableToolbar({
             )}
 
             {currentSessionId ? (
-              <Tooltip content="Laporan Sesi">
-                <Link
-                  href={`/session/${currentSessionId}/report`}
-                  className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-slate-900 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
-                  aria-label="Laporan Sesi"
+              <Tooltip content="Unduh Excel">
+                <a
+                  href={`/api/sessions/${currentSessionId}/attendance?format=xlsx`}
+                  download
+                  className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-white border-2 border-slate-900 text-emerald-700 hover:bg-stone-100 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer shrink-0"
+                  aria-label="Unduh Excel"
                 >
                   <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
-                </Link>
+                </a>
               </Tooltip>
             ) : (
-              <Tooltip content="Pilih sesi untuk melihat laporan">
+              <Tooltip content="Pilih sesi untuk unduh Excel">
                 <button
                   type="button"
                   disabled
                   aria-disabled="true"
                   className="w-10 h-10 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md bg-stone-100 border-2 border-stone-300 text-stone-400 opacity-70 cursor-not-allowed shrink-0"
-                  aria-label="Laporan Sesi"
+                  aria-label="Unduh Excel"
                 >
                   <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
                 </button>

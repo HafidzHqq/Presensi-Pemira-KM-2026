@@ -293,6 +293,11 @@ async function seedInitialData(): Promise<void> {
   // Data mahasiswa tidak di-seed lagi: sumber resminya adalah data master yang
   // diimpor lewat `npm run db:import`.
 
+  // Pastikan mahasiswa S2 (Magister) tidak pernah masuk ke DPT Pemira KM ITERA.
+  await supabase.from(COLLECTIONS.students).delete().eq("jenjang", "S2");
+  await supabase.from(COLLECTIONS.students).delete().like("nim", "22510%");
+  await supabase.from(COLLECTIONS.students).delete().like("nim", "22610%");
+
   // Sesi tetap: selalu dipastikan ada, walau tabel sesi sudah berisi data lain.
   await ensureLockedSessions();
 }

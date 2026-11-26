@@ -2,16 +2,13 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { updateSupabaseSession } from "@/utils/supabase/middleware";
+import { COOKIE_NAME, getJwtKey } from "@/lib/auth-key";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "presensi-mahasiswa-itera-super-secure-jwt-key-2026"
-);
-
-const COOKIE_NAME = "presensi_admin_token";
+const PIN_PAGE = "/pin";
 
 /**
  * Aset statis di folder `public/` juga melewati middleware, jadi ekstensinya
- * harus diizinkan eksplisit. Tanpa ini logo `.jpeg` ikut ter-redirect ke /login.
+ * harus diizinkan eksplisit. Tanpa ini logo `.jpeg` ikut ter-redirect ke halaman PIN.
  */
 const STATIC_ASSET_RE =
   /\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp|txt|xml|json|webmanifest|css|js|mjs|map|woff2?|ttf|otf|eot|mp4|webm|pdf)$/i;
@@ -32,7 +29,7 @@ export async function middleware(request: NextRequest) {
   // Allow static files, api auth, public image, and public monitor screen
   if (
     pathname.startsWith("/_next") ||
-    pathname.startsWith("/api/auth/login") ||
+    pathname === "/api/auth/pin" ||
     pathname.startsWith("/monitor") ||
     pathname.startsWith("/api/monitor") ||
     pathname.startsWith("/favicon.ico") ||
@@ -42,19 +39,20 @@ export async function middleware(request: NextRequest) {
   }
 
   const token = request.cookies.get(COOKIE_NAME)?.value;
+  const key = getJwtKey();
   let isAuthenticated = false;
 
-  if (token) {
+  if (token && key) {
     try {
-      await jwtVerify(token, JWT_SECRET);
+      await jwtVerify(token, key);
       isAuthenticated = true;
     } catch {
       isAuthenticated = false;
     }
   }
 
-  // If user is on /login
-  if (pathname === "/login") {
+  // Halaman PIN: kalau sudah masuk, langsung ke dasbor.
+  if (pathname === PIN_PAGE) {
     if (isAuthenticated) {
       return withSession(NextResponse.redirect(new URL("/", request.url)));
     }
@@ -76,9 +74,9 @@ export async function middleware(request: NextRequest) {
 
   // For all other pages (protected by default)
   if (!isAuthenticated) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("from", pathname);
-    return withSession(NextResponse.redirect(loginUrl));
+    const pinUrl = new URL(PIN_PAGE, request.url);
+    pinUrl.searchParams.set("from", pathname + request.nextUrl.search);
+    return withSession(NextResponse.redirect(pinUrl));
   }
 
   return withSession(NextResponse.next());

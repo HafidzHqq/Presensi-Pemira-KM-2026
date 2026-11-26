@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { Student } from "@/types";
-import { getProdiFromNim, getAngkatanFromNim } from "@/lib/nim-utils";
+import {
+  getProdiFromNim,
+  getAngkatanFromNim,
+  getFakultasFromNim,
+  UNKNOWN_PRODI,
+  UNKNOWN_ANGKATAN,
+} from "@/lib/nim-utils";
+import { getTodayWibDateString } from "@/lib/date-utils";
 import { requireAuth } from "@/lib/auth";
 
 export const maxDuration = 60;
@@ -11,6 +18,13 @@ export const dynamic = "force-dynamic";
 type ExportStudentRow = Pick<Student, "nim" | "name" | "prodi" | "fakultas" | "angkatan">;
 
 const BATCH_SIZE = 1000;
+
+const SESSION_FIXED_SCOPE: Record<string, string> = {
+  "session-fixed-tpb": "tpb",
+  "session-fixed-fs": "fs",
+  "session-fixed-fti": "fti",
+  "session-fixed-ftik": "ftik",
+};
 
 function sanitizeFilterValue(value: string): string {
   return value.replace(/[\\%,.()"]/g, "").trim();
@@ -24,9 +38,13 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const format = (searchParams.get("format") || "xlsx").toLowerCase();
     const q = searchParams.get("q") || undefined;
-    const scope = (searchParams.get("scope") || "all").toLowerCase();
+    const rawScope = (searchParams.get("scope") || "all").toLowerCase();
     const angkatan = searchParams.get("angkatan") || "all";
     const sessionId = searchParams.get("sessionId") || undefined;
+    const scope =
+      rawScope === "all" && sessionId && SESSION_FIXED_SCOPE[sessionId]
+        ? SESSION_FIXED_SCOPE[sessionId]
+        : rawScope;
     const startDate = searchParams.get("startDate") || undefined;
     const endDate = searchParams.get("endDate") || undefined;
     const attendanceStatus = (searchParams.get("attendanceStatus") || "all").toLowerCase();
@@ -43,7 +61,8 @@ export async function GET(request: NextRequest) {
     while (hasMore) {
       let query = supabase
         .from("students")
-        .select("nim, name, prodi, fakultas, angkatan");
+        .select("nim, name, prodi, fakultas, angkatan")
+        .like("nim", "1%");
 
       // Scope filter:
       if (scope === "tpb") {
@@ -121,6 +140,7 @@ export async function GET(request: NextRequest) {
           .from("attendance")
           .select("nim, scanned_at, session_id")
           .order("scanned_at", { ascending: false })
+          .order("id", { ascending: true })
           .range(attFrom, attFrom + BATCH_SIZE - 1);
 
         if (sessionId) {
@@ -172,8 +192,19 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const dateSlug = new Date().toISOString().slice(0, 10);
+    const dateSlug = getTodayWibDateString();
     const scopeSlug = scope !== "all" ? `${scope}-` : "";
+
+    const resolveStudentMeta = (student: ExportStudentRow) => {
+      const derivedProdi = getProdiFromNim(student.nim);
+      const derivedAngkatan = getAngkatanFromNim(student.nim);
+      return {
+        prodi: student.prodi || (derivedProdi !== UNKNOWN_PRODI ? derivedProdi : "-"),
+        fakultas: student.fakultas || getFakultasFromNim(student.nim) || "-",
+        angkatan:
+          student.angkatan || (derivedAngkatan !== UNKNOWN_ANGKATAN ? derivedAngkatan : "-"),
+      };
+    };
 
     // 4. Jika format CSV, bangun string CSV dan kembalikan seketika
     if (format === "csv") {
@@ -196,14 +227,15 @@ export async function GET(request: NextRequest) {
       finalStudents.forEach((student, index) => {
         const att = attendanceMap.get(student.nim);
         const isPresent = !!att;
+        const meta = resolveStudentMeta(student);
 
         const rowValues: (string | number)[] = [
           index + 1,
           student.nim,
           student.name || "",
-          student.prodi || getProdiFromNim(student.nim) || "-",
-          student.fakultas || "-",
-          student.angkatan || getAngkatanFromNim(student.nim) || "-",
+          meta.prodi,
+          meta.fakultas,
+          meta.angkatan,
         ];
 
         if (hasAttendanceContext) {
@@ -283,14 +315,15 @@ export async function GET(request: NextRequest) {
     finalStudents.forEach((student, index) => {
       const att = attendanceMap.get(student.nim);
       const isPresent = !!att;
+      const meta = resolveStudentMeta(student);
 
       const rowValues: Record<string, string | number> = {
         no: index + 1,
         nim: String(student.nim || ""),
         name: student.name || "",
-        prodi: student.prodi || "-",
-        fakultas: student.fakultas || "-",
-        angkatan: student.angkatan || "-",
+        prodi: meta.prodi,
+        fakultas: meta.fakultas,
+        angkatan: meta.angkatan,
       };
 
       if (hasAttendanceContext) {
@@ -349,25 +382,26 @@ export async function GET(request: NextRequest) {
 
       finalStudents.forEach((s) => {
         const isPresent = attendanceMap.has(s.nim);
+        const meta = resolveStudentMeta(s);
 
         // Group by scope
         if (s.nim.startsWith("126")) {
           scopeCounts.tpb.total++;
           if (isPresent) scopeCounts.tpb.hadir++;
-        } else if (s.fakultas === "FAKULTAS SAINS") {
+        } else if (meta.fakultas === "FAKULTAS SAINS") {
           scopeCounts.fs.total++;
           if (isPresent) scopeCounts.fs.hadir++;
-        } else if (s.fakultas === "FAKULTAS TEKNOLOGI INDUSTRI") {
+        } else if (meta.fakultas === "FAKULTAS TEKNOLOGI INDUSTRI") {
           scopeCounts.fti.total++;
           if (isPresent) scopeCounts.fti.hadir++;
-        } else if (s.fakultas === "FAKULTAS TEKNOLOGI INFRASTRUKTUR DAN KEWILAYAHAN") {
+        } else if (meta.fakultas === "FAKULTAS TEKNOLOGI INFRASTRUKTUR DAN KEWILAYAHAN") {
           scopeCounts.ftik.total++;
           if (isPresent) scopeCounts.ftik.hadir++;
         }
 
         // Group by prodi
-        const prodiName = s.prodi || "Belum Ditentukan";
-        const fakultasName = s.fakultas || "-";
+        const prodiName = meta.prodi !== "-" ? meta.prodi : "Belum Ditentukan";
+        const fakultasName = meta.fakultas;
         if (!prodiMap.has(prodiName)) {
           prodiMap.set(prodiName, { prodi: prodiName, fakultas: fakultasName, total: 0, hadir: 0 });
         }

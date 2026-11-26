@@ -6,6 +6,11 @@ import { X, FileText, Upload } from "lucide-react";
 export interface ImportPreviewItem {
   nim: string;
   name: string;
+  email?: string;
+  prodi?: string;
+  fakultas?: string;
+  jenjang?: string;
+  status_pemeriksaan?: string;
 }
 
 export interface ImportCsvModalProps {

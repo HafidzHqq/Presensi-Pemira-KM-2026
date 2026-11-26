@@ -29,9 +29,12 @@ export function useAttendanceStats(options: UseAttendanceStatsOptions = {}) {
   const [hasNewAttendee, setHasNewAttendee] = useState<boolean>(false);
 
   const prevHadirRef = useRef<number>(0);
+  const prevSessionIdRef = useRef<string | undefined>(undefined);
+  const reqIdRef = useRef<number>(0);
   const isMountedRef = useRef<boolean>(true);
 
   const fetchData = useCallback(async () => {
+    const reqId = ++reqIdRef.current;
     try {
       const url = sessionId
         ? `/api/monitor?sessionId=${encodeURIComponent(sessionId)}`
@@ -45,14 +48,24 @@ export function useAttendanceStats(options: UseAttendanceStatsOptions = {}) {
         throw new Error(data.error || "Gagal memuat data");
       }
 
-      if (!isMountedRef.current) return;
+      if (!isMountedRef.current || reqId !== reqIdRef.current) return;
 
-      if (prevHadirRef.current > 0 && data.stats.totalHadir > prevHadirRef.current) {
+      const resolvedSessionId: string | undefined = data.session?.id;
+      const sameSession =
+        prevSessionIdRef.current !== undefined &&
+        prevSessionIdRef.current === resolvedSessionId;
+
+      if (
+        sameSession &&
+        prevHadirRef.current > 0 &&
+        data.stats.totalHadir > prevHadirRef.current
+      ) {
         setHasNewAttendee(true);
         setTimeout(() => {
           if (isMountedRef.current) setHasNewAttendee(false);
         }, 1500);
       }
+      prevSessionIdRef.current = resolvedSessionId;
       prevHadirRef.current = data.stats.totalHadir;
 
       setStats(data.stats);

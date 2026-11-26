@@ -30,7 +30,10 @@ const NIM_PATTERN = /^\d{6,15}$/;
 function normalizeNim(value: Cell): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "number") return Number.isInteger(value) ? String(value) : "";
-  return String(value).trim().replace(/\.0+$/, "");
+  return String(value)
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .trim()
+    .replace(/\.0+$/, "");
 }
 
 /**
@@ -43,7 +46,10 @@ function extractNims(rows: Cell[][]): string[] {
   for (let r = 0; r < Math.min(rows.length, 15) && nimCol < 0; r++) {
     const row = rows[r] || [];
     for (let c = 0; c < row.length; c++) {
-      const text = String(row[c] ?? "").trim().toLowerCase();
+      const text = String(row[c] ?? "")
+        .replace(/[\u200B-\u200D\uFEFF]/g, "")
+        .trim()
+        .toLowerCase();
       if (text === "nim" || text.startsWith("nim ") || text.startsWith("nim_") || text.startsWith("nim.")) {
         headerRow = r;
         nimCol = c;

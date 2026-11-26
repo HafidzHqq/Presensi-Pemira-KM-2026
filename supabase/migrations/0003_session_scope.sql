@@ -19,13 +19,15 @@ stable
 as $$
   select s.*
   from public.students s
-  where case public.session_scope(p_session_id)
-    when 'tpb' then s.nim like '126%'
-    when 'fs' then s.fakultas = 'FAKULTAS SAINS' and s.nim not like '126%'
-    when 'fti' then s.fakultas = 'FAKULTAS TEKNOLOGI INDUSTRI' and s.nim not like '126%'
-    when 'ftik' then s.fakultas = 'FAKULTAS TEKNOLOGI INFRASTRUKTUR DAN KEWILAYAHAN' and s.nim not like '126%'
-    else true
-  end
+  where coalesce(s.jenjang, 'S1') = 'S1'
+    and s.nim like '1%'
+    and case public.session_scope(p_session_id)
+      when 'tpb' then s.nim like '126%'
+      when 'fs' then s.fakultas = 'FAKULTAS SAINS' and s.nim not like '126%'
+      when 'fti' then s.fakultas = 'FAKULTAS TEKNOLOGI INDUSTRI' and s.nim not like '126%'
+      when 'ftik' then s.fakultas = 'FAKULTAS TEKNOLOGI INFRASTRUKTUR DAN KEWILAYAHAN' and s.nim not like '126%'
+      else true
+    end
 $$;
 
 create or replace function public.eligible_student_count(p_session_id text)

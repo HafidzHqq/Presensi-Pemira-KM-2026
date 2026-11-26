@@ -78,7 +78,6 @@ data/*.db*
 *.xlsx
 *.xls
 *.csv
-!data/DATA_PEMIRA_BERSIH.xlsx - DATA_MASTER.csv
 !data/*.example.csv
 
 # MS Office temporary lock files

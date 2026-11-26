@@ -3,6 +3,13 @@
 import React from "react";
 import { Edit2, Trash2, FileSpreadsheet } from "lucide-react";
 import { Student } from "@/types";
+import {
+  getProdiFromNim,
+  getFakultasFromNim,
+  getAngkatanFromNim,
+  UNKNOWN_PRODI,
+  UNKNOWN_ANGKATAN,
+} from "@/lib/nim-utils";
 
 export interface StudentsTableProps {
   students: Student[];
@@ -71,13 +78,19 @@ export function StudentsTable({
                     {student.name}
                   </td>
                   <td className="px-6 py-4 text-xs text-slate-700">
-                    {student.prodi || "-"}
+                    {student.prodi ||
+                      (getProdiFromNim(student.nim) !== UNKNOWN_PRODI
+                        ? getProdiFromNim(student.nim)
+                        : "-")}
                   </td>
                   <td className="px-6 py-4 text-xs text-slate-600">
-                    {student.fakultas || "-"}
+                    {student.fakultas || getFakultasFromNim(student.nim) || "-"}
                   </td>
                   <td className="px-6 py-4 text-xs text-slate-600">
-                    {student.angkatan || "-"}
+                    {student.angkatan ||
+                      (getAngkatanFromNim(student.nim) !== UNKNOWN_ANGKATAN
+                        ? getAngkatanFromNim(student.nim)
+                        : "-")}
                   </td>
                   <td className="px-6 py-4 text-xs text-slate-600">
                     {student.status_pemeriksaan || "-"}

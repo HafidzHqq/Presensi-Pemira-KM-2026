@@ -59,4 +59,3 @@ Program Studi Atmosfer dan Keplanetan
 Program Studi Sains Aktuaria
 Progam Studi Sains Lingkungan Kelautan
 Program Studi Sains Data
-Program Studi Magister Fisika

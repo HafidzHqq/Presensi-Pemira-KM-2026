@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, FileSpreadsheet, FileText, Download, RefreshCw, Filter, Calendar } from "lucide-react";
+import { X, FileSpreadsheet, FileText, Download, RefreshCw } from "lucide-react";
 import { Session } from "@/types";
+import { getTodayWibDateString } from "@/lib/date-utils";
 
 export interface ExportExcelModalProps {
   isOpen: boolean;
@@ -95,7 +96,7 @@ export function ExportExcelModal({
       link.href = url;
 
       const disposition = res.headers.get("content-disposition");
-      let filename = `data-mahasiswa-${new Date().toISOString().slice(0, 10)}.${format}`;
+      let filename = `data-mahasiswa-${getTodayWibDateString()}.${format}`;
       if (disposition && disposition.includes("filename=")) {
         const match = disposition.match(/filename="?([^";]+)"?/);
         if (match?.[1]) filename = match[1];

@@ -17,6 +17,7 @@ import {
 } from "@/components/session";
 import type { ScanResult } from "@/components/session/ScanStatusBanner";
 import { Session, Attendance } from "@/types";
+import { getNowWibString } from "@/lib/date-utils";
 
 interface SessionPageProps {
   params: Promise<{ id: string }>;
@@ -54,7 +55,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
 
   // Strict auto focus hook
   const inputRef = useRef<HTMLInputElement>(null);
-  useAutoFocus({
+  const { handleBlur } = useAutoFocus({
     inputRef,
     isModalOpen: showRegisterModal || !!attendanceToDelete,
   });
@@ -101,9 +102,9 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
   }, [playError]);
 
   // Handle input submission
-  const handleScan = async (rawNim: string) => {
+  const handleScan = useCallback(async (rawNim: string) => {
     const nim = rawNim.trim();
-    if (!nim || isSubmitting) return;
+    if (!nim) return;
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       setIsOffline(true);
@@ -152,10 +153,13 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
           session_id: sessionId,
           nim: data.student.nim,
           name: data.student.name,
-          scanned_at: new Date().toISOString(),
+          scanned_at: getNowWibString(),
         };
 
-        setAttendances((prev) => [newAttendance, ...prev]);
+        setAttendances((prev) => [
+          newAttendance,
+          ...prev.filter((a) => a.nim !== newAttendance.nim),
+        ]);
         setHighlightedId(newAttendance.id);
         setScanResult({
           type: "success",
@@ -223,7 +227,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [sessionId, playSuccess, playWarning, playError]);
 
   // Quick Register Submit
   const handleQuickRegister = async (e: React.FormEvent) => {
@@ -258,10 +262,13 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
           session_id: sessionId,
           nim: data.student.nim,
           name: data.student.name,
-          scanned_at: new Date().toISOString(),
+          scanned_at: getNowWibString(),
         };
 
-        setAttendances((prev) => [newAttendance, ...prev]);
+        setAttendances((prev) => [
+          newAttendance,
+          ...prev.filter((a) => a.nim !== newAttendance.nim),
+        ]);
         setTotalDpt((prev) => prev + 1);
         setHighlightedId(newAttendance.id);
         setScanResult({
@@ -406,6 +413,7 @@ export default function SessionWorkstationPage({ params }: SessionPageProps) {
             isSubmitting={isSubmitting}
             disabled={isClosed}
             inputRef={inputRef}
+            onBlur={handleBlur}
           />
         </section>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { CheckCircle, AlertCircle, X } from "lucide-react";
 import Papa from "papaparse";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -43,8 +43,10 @@ export default function StudentsPage() {
   // Import state
   const [importPreview, setImportPreview] = useState<ImportPreviewItem[]>([]);
   const [importing, setImporting] = useState(false);
+  const fetchReqIdRef = useRef(0);
 
   const fetchStudents = useCallback(async (query = "", targetPage = 1, append = false) => {
+    const reqId = ++fetchReqIdRef.current;
     try {
       setLoading(true);
       const params = new URLSearchParams({
@@ -54,15 +56,20 @@ export default function StudentsPage() {
       if (query.trim()) params.set("q", query.trim());
       const res = await fetch(`/api/students?${params.toString()}`);
       const data = await res.json();
+      if (reqId !== fetchReqIdRef.current) return;
       if (data.success) {
         setStudents((prev) => (append ? [...prev, ...(data.data || [])] : data.data || []));
         setTotalStudents(data.total || 0);
         setPage(targetPage);
       }
     } catch {
-      setStatusMessage({ type: "error", text: "Gagal memuat data mahasiswa" });
+      if (reqId === fetchReqIdRef.current) {
+        setStatusMessage({ type: "error", text: "Gagal memuat data mahasiswa" });
+      }
     } finally {
-      setLoading(false);
+      if (reqId === fetchReqIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -146,43 +153,36 @@ export default function StudentsPage() {
     }
   };
 
-  // Export to CSV
-  const handleExportCsv = () => {
-    const csvData = students.map((s, index) => ({
-      No: index + 1,
-      NIM: s.nim,
-      Nama: s.name,
-      Prodi: s.prodi || "",
-      Fakultas: s.fakultas || "",
-      Angkatan: s.angkatan || "",
-      Status: s.status_pemeriksaan || "",
-      "Tanggal Terdaftar": s.created_at,
-    }));
-
-    const csv = Papa.unparse(csvData);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `Data_Mahasiswa_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   // Handle CSV file selection for import
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    Papa.parse<{ nim?: string; NIM?: string; name?: string; nama?: string; Nama?: string }>(file, {
+    Papa.parse<Record<string, string | undefined>>(file, {
       header: true,
       skipEmptyLines: true,
+      transformHeader: (header) =>
+        header
+          .replace(/[\u200B-\u200D\uFEFF]/g, "")
+          .trim()
+          .toLowerCase(),
       complete: (results) => {
         const parsed = results.data
           .map((row) => ({
-            nim: (row.nim || row.NIM || "").trim(),
-            name: (row.name || row.nama || row.Nama || "").trim(),
+            nim: (row.nim || "").trim().replace(/\.0+$/, ""),
+            name: (
+              row.name ||
+              row.nama ||
+              row.nama_mhs ||
+              row["nama mahasiswa"] ||
+              row["nama lengkap"] ||
+              ""
+            ).trim(),
+            email: (row.email || "").trim() || undefined,
+            prodi: (row.prodi || row.nama_prodi || row["program studi"] || "").trim() || undefined,
+            fakultas: (row.fakultas || "").trim() || undefined,
+            jenjang: (row.jenjang || "").trim() || undefined,
+            status_pemeriksaan: (row.status_pemeriksaan || row.status || "").trim() || undefined,
           }))
           .filter((item) => item.nim && item.name);
 
@@ -243,7 +243,7 @@ export default function StudentsPage() {
           }}
           onOpenImportModal={() => setIsImportModalOpen(true)}
           onExportData={() => setIsExportModalOpen(true)}
-          exportDisabled={students.length === 0}
+          exportDisabled={totalStudents === 0 && !search.trim()}
         />
 
         {/* Status Notification */}

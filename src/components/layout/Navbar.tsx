@@ -24,7 +24,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Self-hide on login and projector monitor pages
-  const isLoginPage = pathname === "/login";
+  const isLoginPage = pathname === "/pin";
   const isMonitorPage = pathname.startsWith("/monitor");
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function Navbar() {
     setLoggingOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
+      router.push("/pin");
       router.refresh();
     } catch {
       setLoggingOut(false);
@@ -152,7 +152,7 @@ export default function Navbar() {
             {admin?.name || "Panitia Pemira"}
           </div>
           <div className="text-xs font-medium text-slate-500 leading-tight mt-0.5">
-            {admin?.email || "admin@presensi.ac.id"}
+            {admin ? "Masuk dengan PIN" : ""}
           </div>
         </div>
 
@@ -219,8 +219,8 @@ export default function Navbar() {
 
           {admin && (
             <div className="mt-2 pt-2 border-t-2 border-slate-200 px-2 text-xs font-medium text-slate-700 flex justify-between items-center">
-              <span>Login: {admin.name}</span>
-              <span className="text-[10px] text-slate-500 font-mono">{admin.email}</span>
+              <span>Masuk: {admin.name}</span>
+              <span className="text-[10px] text-slate-500">PIN panitia</span>
             </div>
           )}
         </div>

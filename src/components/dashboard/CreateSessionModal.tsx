@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { getTodayWibDateString } from "@/lib/date-utils";
 
 export interface CreateSessionModalProps {
   isOpen: boolean;
@@ -16,7 +17,7 @@ export function CreateSessionModal({
   onSuccess,
 }: CreateSessionModalProps) {
   const [title, setTitle] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(getTodayWibDateString);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +25,7 @@ export function CreateSessionModal({
   React.useEffect(() => {
     if (isOpen) {
       setTitle("");
-      setDate(new Date().toISOString().split("T")[0]);
+      setDate(getTodayWibDateString());
       setNote("");
       setError(null);
     }
