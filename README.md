@@ -25,9 +25,8 @@ Sistem presensi dan rekapitulasi kehadiran mahasiswa untuk kegiatan **Pemira KM 
 
 Pastikan perangkat Anda sudah terpasang:
 
-- **Node.js** versi `20+` (disarankan `22 LTS`, sesuai `Dockerfile`) dan **npm**
+- **Node.js** versi `20+` (disarankan `22 LTS`) dan **npm**
 - Akun & proyek **Supabase** (untuk URL, Publishable Key, dan koneksi PostgreSQL Pooler)
-- *(Opsional)* **Docker** & **Docker Compose** jika ingin menjalankan aplikasi via container
 
 ---
 
@@ -53,7 +52,6 @@ Buka `.env` dan sesuaikan nilainya:
 
 | Variabel | Wajib | Keterangan |
 | --- | :---: | --- |
-| `APP_PORT` | Opsional | Port aplikasi saat dijalankan via Docker Compose (default: `3000`). |
 | `JWT_SECRET` | Ya | String acak panjang untuk menandatangani token sesi. Contoh generate: `openssl rand -hex 32`. |
 | `ADMIN_PIN` | Ya | PIN panitia untuk login di halaman `/pin`. Mengubah PIN akan memaksa semua perangkat login ulang. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Ya | Project URL Supabase (`https://<project-ref>.supabase.co`). |
@@ -122,32 +120,9 @@ Buka browser dan akses:
 
 ## Build Produksi
 
-### Menjalankan Secara Langsung (Node.js)
-
 ```bash
 npm run build
 npm run start
-```
-
-### Menjalankan dengan Docker Compose
-
-Pastikan file `.env` sudah terisi lengkap (termasuk `JWT_SECRET`, `ADMIN_PIN`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, dan `APP_DATA_SECRET`).
-
-> **Catatan Konfigurasi Docker:** `Dockerfile` menggunakan output standalone Next.js (`.next/standalone`). Pastikan `next.config.mjs` memiliki opsi `output: "standalone"` sebelum menjalankan build Docker:
-> ```js
-> const nextConfig = { output: "standalone" };
-> ```
-
-Kemudian jalankan:
-
-```bash
-docker compose up -d --build
-```
-
-Untuk menghentikan container:
-
-```bash
-docker compose down
 ```
 
 ---
@@ -205,9 +180,7 @@ node tests/algorithms.test.mjs
 │   └── middleware.ts      # Proteksi rute & verifikasi cookie JWT
 ├── supabase/migrations/   # File SQL migrasi database
 ├── tests/                 # Script pengujian logika (monitor, laporan, parsing NIM)
-├── .env.example           # Template variabel lingkungan
-├── Dockerfile             # Image produksi multi-stage (Node 22 Alpine)
-└── docker-compose.yml     # Orkestrasi container produksi
+└── .env.example           # Template variabel lingkungan
 ```
 
 ---
