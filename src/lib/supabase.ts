@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 /**
  * Supabase client sisi server (API route / Server Component).
  *
- * Aplikasi ini memakai autentikasi admin sendiri (JWT + bcrypt pada
+ * Aplikasi ini memakai autentikasi panitia sendiri (PIN + JWT pada
  * `src/lib/auth.ts`), bukan Supabase Auth. Karena itu client di sini tidak
  * menyimpan sesi (`persistSession: false`) dan hanya memakai publishable key.
  *

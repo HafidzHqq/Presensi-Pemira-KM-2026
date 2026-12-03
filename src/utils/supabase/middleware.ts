@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Menyegarkan sesi Supabase Auth (bila dipakai) dan mengembalikan response
  * yang membawa cookie hasil refresh.
  *
- * Aplikasi ini memakai autentikasi admin sendiri (JWT + bcrypt), jadi fungsi
+ * Aplikasi ini memakai autentikasi panitia sendiri (PIN + JWT), jadi fungsi
  * ini hanya melakukan kerja saat cookie Supabase Auth benar-benar ada —
  * permintaan biasa langsung dikembalikan tanpa menyentuh jaringan.
  */

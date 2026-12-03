@@ -1,4 +1,3 @@
-import bcrypt from "bcryptjs";
 import { getSupabaseServerClient } from "./supabase";
 import { getNowWibString, getTodayWibDateString } from "./date-utils";
 
@@ -43,13 +42,6 @@ export interface Attendance {
   fakultas?: string | null;
 }
 
-export interface Admin {
-  id: string;
-  email: string;
-  password_hash: string;
-  name: string;
-  created_at: string;
-}
 
 /**
  * Sesi tetap bawaan sistem. Tidak bisa dihapus lewat API maupun UI —
@@ -101,7 +93,6 @@ export function isLockedSession(session: { id: string; locked?: boolean | null }
  * di seluruh `db-service.ts` tetap terbaca dan mudah diaudit.
  */
 export const COLLECTIONS = {
-  admins: "admins",
   students: "students",
   sessions: "sessions",
   attendance: "attendance",
@@ -174,18 +165,6 @@ export async function selectAllRows<T>(
   return rows;
 }
 
-/** Ambil satu baris berdasarkan primary key, `null` bila tidak ditemukan. */
-export async function getRowById<T>(table: string, id: string): Promise<T | null> {
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from(table)
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data as T) ?? null;
-}
-
 /** Hapus satu baris berdasarkan primary key. */
 export async function deleteRowById(table: string, id: string): Promise<void> {
   const supabase = getSupabaseServerClient();
@@ -224,15 +203,6 @@ export function ensureSeeded(): Promise<void> {
       });
   }
   return seedPromise;
-}
-
-async function isTableEmpty(table: string): Promise<boolean> {
-  const supabase = getSupabaseServerClient();
-  const { count, error } = await supabase
-    .from(table)
-    .select("id", { count: "exact", head: true });
-  if (error) throw new Error(error.message);
-  return (count ?? 0) === 0;
 }
 
 /**
@@ -279,16 +249,6 @@ async function ensureLockedSessions(): Promise<void> {
 
 async function seedInitialData(): Promise<void> {
   const supabase = getSupabaseServerClient();
-
-  if (await isTableEmpty(COLLECTIONS.admins)) {
-    const { error } = await supabase.from(COLLECTIONS.admins).insert({
-      email: "admin@presensi.ac.id",
-      password_hash: bcrypt.hashSync("admin123", 10),
-      name: "Administrator Utama",
-      created_at: nowLocalSqlString(),
-    });
-    if (error) throw new Error(error.message);
-  }
 
   // Data mahasiswa tidak di-seed lagi: sumber resminya adalah data master yang
   // diimpor lewat `npm run db:import`.

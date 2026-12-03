@@ -7,7 +7,6 @@ import {
   PAGE_SIZE,
   selectAllRows,
   COLLECTIONS,
-  type Admin,
   type Attendance,
   type Session,
   type Student,
@@ -40,9 +39,6 @@ export interface AttendanceResult {
   attendance?: Attendance;
 }
 
-/** Cache singkat daftar mahasiswa untuk endpoint agregat (monitor/stats). */
-const STUDENT_LIST_TTL_MS = 15_000;
-
 /** PostgREST menerima banyak baris per request, tapi tetap dibatasi agar URL tidak kepanjangan. */
 const WRITE_CHUNK_SIZE = 500;
 
@@ -70,8 +66,6 @@ function getStudentScopeLabel(student: Student): string {
   }
   return student.fakultas || getFakultasFromNim(student.nim) || "Fakultas lain";
 }
-
-let studentCache: { data: Student[]; expiresAt: number } | null = null;
 
 // ----------------- HELPERS -----------------
 
@@ -127,18 +121,7 @@ async function getAllStudents(): Promise<Student[]> {
   );
 }
 
-async function getAllStudentsCached(): Promise<Student[]> {
-  const now = Date.now();
-  if (studentCache && studentCache.expiresAt > now) {
-    return studentCache.data;
-  }
-  const students = await getAllStudents();
-  studentCache = { data: students, expiresAt: now + STUDENT_LIST_TTL_MS };
-  return students;
-}
-
 function invalidateStudentCache(): void {
-  studentCache = null;
   invalidateDptCount();
 }
 
@@ -157,48 +140,6 @@ function chunk<T>(rows: T[], size: number): T[][] {
     result.push(rows.slice(i, i + size));
   }
   return result;
-}
-
-// ----------------- STUDENTS -----------------
-
-/** Daftar seluruh mahasiswa tanpa cache (untuk halaman data master). */
-export async function listAllStudents(): Promise<Student[]> {
-  await ensureSeeded();
-  return getAllStudents();
-}
-
-/** Daftar mahasiswa dari cache singkat, dipakai perhitungan agregat monitor/dashboard. */
-export async function listAllStudentsCached(): Promise<Student[]> {
-  await ensureSeeded();
-  return getAllStudentsCached();
-}
-
-// ----------------- ADMIN / AUTH -----------------
-export async function findAdminByEmail(email: string): Promise<Admin | null> {
-  await ensureSeeded();
-  const target = email.trim().toLowerCase();
-  if (!target) return null;
-
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from(COLLECTIONS.admins)
-    .select("*")
-    .eq("email", target)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data as Admin) ?? null;
-}
-
-export async function findAdminById(id: string): Promise<Admin | null> {
-  await ensureSeeded();
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from(COLLECTIONS.admins)
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data as Admin) ?? null;
 }
 
 // ----------------- STUDENTS -----------------
@@ -262,24 +203,6 @@ export async function queryStudents(
   if (error) throw new Error(error.message);
 
   return { rows: (data ?? []) as Student[], total: count ?? 0 };
-}
-
-export async function listStudents(search?: string): Promise<Student[]> {
-  await ensureSeeded();
-  const students = await getAllStudentsCached();
-
-  if (search && search.trim()) {
-    const needle = search.trim().toLowerCase();
-    return students.filter(
-      (student) =>
-        student.nim.toLowerCase().includes(needle) ||
-        student.name.toLowerCase().includes(needle) ||
-        (student.prodi || "").toLowerCase().includes(needle) ||
-        (student.fakultas || "").toLowerCase().includes(needle)
-    );
-  }
-
-  return students;
 }
 
 export async function getStudentByNim(nim: string): Promise<Student | null> {
@@ -659,27 +582,6 @@ export async function createSession(data: {
   return { ...(created as Session), total_attendance: 0 };
 }
 
-export async function updateSessionStatus(
-  id: string,
-  status: "active" | "closed"
-): Promise<Session> {
-  await ensureSeeded();
-  const current = await getSessionById(id);
-  if (!current) {
-    throw new Error("Sesi tidak ditemukan.");
-  }
-
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from(COLLECTIONS.sessions)
-    .update({ status })
-    .eq("id", id)
-    .select("*")
-    .single();
-  if (error) throw new Error(error.message);
-  return data as Session;
-}
-
 export async function updateSession(
   id: string,
   data: { title?: string; date?: string; note?: string; status?: "active" | "closed" }
@@ -720,41 +622,6 @@ export async function deleteSession(id: string): Promise<boolean> {
   return true;
 }
 
-// ----------------- STATISTIK (dihitung di Postgres) -----------------
-
-/** Rekap per angkatan langsung dari SQL — tanpa menarik data master ke Node. */
-export async function getAngkatanStats(
-  sessionId: string
-): Promise<{ year: string; total: number; hadir: number }[]> {
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase.rpc("angkatan_stats", {
-    p_session_id: sessionId,
-  });
-  if (error) throw new Error(error.message);
-
-  return ((data ?? []) as { year: string; total: string | number; hadir: string | number }[]).map(
-    (row) => ({
-      year: row.year,
-      total: Number(row.total),
-      hadir: Number(row.hadir),
-    })
-  );
-}
-
-/** Mahasiswa belum presensi, diambil langsung dari RPC dengan batas. */
-export async function getPendingStudents(
-  sessionId: string,
-  limit = 4
-): Promise<Student[]> {
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase.rpc("pending_students", {
-    p_session_id: sessionId,
-    p_limit: limit,
-  });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Student[];
-}
-
 // ----------------- ATTENDANCE -----------------
 export async function listAttendanceBySession(
   sessionId: string,
@@ -779,20 +646,6 @@ export async function listAttendanceBySession(
     if (batch.length < PAGE_SIZE) break;
   }
   return rows;
-}
-
-export async function listRecentAttendance(
-  sessionId: string,
-  limit = 10
-): Promise<Attendance[]> {
-  await ensureSeeded();
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase.rpc("recent_attendance_for_session", {
-    p_session_id: sessionId,
-    p_limit: limit,
-  });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Attendance[];
 }
 
 export async function recordAttendance(

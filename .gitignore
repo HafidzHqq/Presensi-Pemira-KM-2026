@@ -64,21 +64,13 @@ next-env.d.ts
 *.sublime-workspace
 *.sublime-project
 
-# database
-data/*.sqlite*
-data/*.db*
-*.sqlite*
-*.db
-*.db-journal
-*.db-wal
-*.db-shm
-!data/.gitkeep
+# data mahasiswa lokal (untuk scripts/import-students.mjs)
+data/
 
 # generated export & temporary spreadsheets
 *.xlsx
 *.xls
 *.csv
-!data/*.example.csv
 
 # MS Office temporary lock files
 ~$*.xlsx
